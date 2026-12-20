@@ -14,7 +14,7 @@
 ![Lampa](https://img.shields.io/badge/Lampa-plugin-e0a100?style=flat-square)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![Telegram](https://img.shields.io/badge/Telegram-bot-26A5E4?style=flat-square&logo=telegram&logoColor=white)
-![Platforms](https://img.shields.io/badge/Mac%20%7C%20Android%20TV-lightgrey?style=flat-square)
+![Platforms](https://img.shields.io/badge/Mac%20%7C%20Windows%20%7C%20Android%20TV-lightgrey?style=flat-square)
 
 [**🚀 Quick start**](#start) ·
 [**📺 Lampa**](#lampa) ·
@@ -109,7 +109,7 @@ The unit and cron file assume `/opt/santorr`; for another path edit `contrib/san
 
 ## 📺 Lampa
 
-1. Torrent player: **IINA** on Mac, **Just Player** on Android TV (Shield).
+1. Torrent player: **IINA** on Mac, **PotPlayer** on Windows, **Just Player** on Android TV (Shield).
 2. Extensions → add plugin `http://<PUBLIC_HOST>/tmdb.js`.
 3. The bot asks in Telegram whether to let the new device in — press the allow button.
 4. Search → card → torrents → play.

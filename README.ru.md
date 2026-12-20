@@ -14,7 +14,7 @@
 ![Lampa](https://img.shields.io/badge/Lampa-plugin-e0a100?style=flat-square)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![Telegram](https://img.shields.io/badge/Telegram-bot-26A5E4?style=flat-square&logo=telegram&logoColor=white)
-![Platforms](https://img.shields.io/badge/Mac%20%7C%20Android%20TV-lightgrey?style=flat-square)
+![Platforms](https://img.shields.io/badge/Mac%20%7C%20Windows%20%7C%20Android%20TV-lightgrey?style=flat-square)
 
 [**🚀 Быстрый старт**](#start) ·
 [**📺 Lampa**](#lampa) ·
@@ -110,7 +110,7 @@ systemctl enable --now santorr
 
 ## 📺 Lampa
 
-1. Плеер для торрентов: **IINA** на Mac, **Just Player** на Android TV (Shield).
+1. Плеер для торрентов: **IINA** на Mac, **PotPlayer** на Windows, **Just Player** на Android TV (Shield).
 2. Расширения → добавить плагин `http://<PUBLIC_HOST>/tmdb.js`.
 3. Бот спросит в Telegram, пускать ли новое устройство, — нажать «пустить».
 4. Поиск → карточка → торренты → старт.
