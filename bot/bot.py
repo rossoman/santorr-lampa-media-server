@@ -26,15 +26,15 @@ JACRED = os.environ.get("JACRED_URL", "http://127.0.0.1:9118").rstrip("/")
 TMDB = os.environ.get("TMDB_URL", "http://127.0.0.1:8888").rstrip("/")
 TS = os.environ.get("TS_URL", "http://127.0.0.1:8090").rstrip("/")
 PUBLIC = os.environ.get("PUBLIC_HOST", "").strip()
-# Interface language: "ru" (default) or "en". Every user-facing text goes through t().
+# Interface language: "ru" (default) or "en". Every user-facing text goes through tr().
 LANG = "en" if os.environ.get("BOT_LANG", "ru").strip().lower().startswith("en") else "ru"
 
 
-def t(ru: str, en: str) -> str:
+def tr(ru: str, en: str) -> str:
     return en if LANG == "en" else ru
 
 
-QUALITY_REASON = t("новая версия качества", "better quality version")
+QUALITY_REASON = tr("новая версия качества", "better quality version")
 # Headings people put above a pinned list; skipped when reading it (/catalog).
 CATALOG_HEADINGS = ("сериал", "сериалы", "фильмы", "каталог", "series", "shows", "movies", "films", "catalog")
 BOT_TOKEN = os.environ.get("BOT_API_TOKEN", "").strip()
@@ -153,7 +153,7 @@ def http_bytes(url: str, timeout=20) -> bytes:
 
 def tg(method: str, payload=None, files=None):
     if not TOKEN:
-        raise RuntimeError(t("нет TELEGRAM_BOT_TOKEN", "TELEGRAM_BOT_TOKEN is not set"))
+        raise RuntimeError(tr("нет TELEGRAM_BOT_TOKEN", "TELEGRAM_BOT_TOKEN is not set"))
     url = API + "/" + method
     if files:
         boundary = "----santorr" + secrets.token_hex(8)
@@ -323,24 +323,24 @@ def item_status(it: dict, full: dict) -> str:
 
 def wait_date_line(nxt: dict, sn: int) -> str:
     if not nxt:
-        return t("⏳ даты пока нет", "⏳ no date yet")
+        return tr("⏳ даты пока нет", "⏳ no date yet")
     days = days_until_air(nxt.get("air_date"))
     label = se_label(nxt.get("season_number"), nxt.get("episode_number"))
     when = format_date(nxt.get("air_date"))
     ns = int(nxt.get("season_number") or 0)
     if days is None:
-        return t("⏳ даты пока нет", "⏳ no date yet")
+        return tr("⏳ даты пока нет", "⏳ no date yet")
     if days > WAIT_WARN_DAYS:
         if ns > sn:
-            return t("📅 анонсирован %s — %s", "📅 announced %s — %s") % (label, when)
+            return tr("📅 анонсирован %s — %s", "📅 announced %s — %s") % (label, when)
         return "📅 %s — %s" % (label, when)
     if days > 1:
-        return t("🔔 через %s дн. %s — %s", "🔔 in %s d. %s — %s") % (days, label, when)
+        return tr("🔔 через %s дн. %s — %s", "🔔 in %s d. %s — %s") % (days, label, when)
     if days == 1:
-        return t("🔔 завтра %s — %s", "🔔 tomorrow %s — %s") % (label, when)
+        return tr("🔔 завтра %s — %s", "🔔 tomorrow %s — %s") % (label, when)
     if days == 0:
-        return t("🔔 сегодня %s", "🔔 today %s") % label
-    return t("▸ дата прошла: %s — %s", "▸ date has passed: %s — %s") % (label, when)
+        return tr("🔔 сегодня %s", "🔔 today %s") % label
+    return tr("▸ дата прошла: %s — %s", "▸ date has passed: %s — %s") % (label, when)
 
 
 def watch_progress_lines(movie: dict, season, episode, full=None, it=None) -> list[str]:
@@ -351,28 +351,28 @@ def watch_progress_lines(movie: dict, season, episode, full=None, it=None) -> li
     ep = int(episode or 0)
     lines = []
     if sn and ep:
-        lines.append(t("▸ смотрели %s", "▸ watched %s") % se_label(sn, ep))
+        lines.append(tr("▸ смотрели %s", "▸ watched %s") % se_label(sn, ep))
     sec = season_episode_count(full, sn) if sn else 0
     st = item_status(it or {}, full)
     nxt = next_unwatched(full, sn, ep)
     if st == "waiting_season":
         if sec and ep and ep >= sec:
-            lines.append(t("✓ сезон %s закрыт (%s/%s)", "✓ season %s finished (%s/%s)") % (sn, ep, sec))
+            lines.append(tr("✓ сезон %s закрыт (%s/%s)", "✓ season %s finished (%s/%s)") % (sn, ep, sec))
         else:
-            lines.append(t("✓ отсмотрено", "✓ watched to the end"))
+            lines.append(tr("✓ отсмотрено", "✓ watched to the end"))
             if sec and ep:
-                lines.append(t("▸ сезон %s: %s/%s", "▸ season %s: %s/%s") % (sn, ep, sec))
+                lines.append(tr("▸ сезон %s: %s/%s", "▸ season %s: %s/%s") % (sn, ep, sec))
         lines.append(wait_date_line(nxt, sn))
         return lines
     if sec and ep:
         left = max(0, sec - ep)
-        lines.append(t("▸ сезон %s: %s/%s, осталось %s", "▸ season %s: %s/%s, %s left") % (sn, ep, sec, left))
+        lines.append(tr("▸ сезон %s: %s/%s, осталось %s", "▸ season %s: %s/%s, %s left") % (sn, ep, sec, left))
     rem = count_aired_after(full, sn, ep) if sn and ep else 0
     if rem:
-        lines.append(t("▸ до вышедших ещё ~%s серий", "▸ ~%s more episodes already aired") % rem)
+        lines.append(tr("▸ до вышедших ещё ~%s серий", "▸ ~%s more episodes already aired") % rem)
     if nxt:
         lines.append(
-            t("📅 следующая %s — %s", "📅 next %s — %s") % (
+            tr("📅 следующая %s — %s", "📅 next %s — %s") % (
                 se_label(nxt.get("season_number"), nxt.get("episode_number")),
                 format_date(nxt.get("air_date")),
             )
@@ -834,7 +834,7 @@ def init_trust() -> None:
         STATE["trust_announce"] = bool(trusted)
         save_state(STATE)
         n = len(trusted)
-    log(t("доверенные устройства: перенёс %s из старого состояния", "trusted devices: migrated %s from the old state") % n)
+    log(tr("доверенные устройства: перенёс %s из старого состояния", "trusted devices: migrated %s from the old state") % n)
 
 
 def ask_approval(key: str, name: str, ip: str) -> None:
@@ -863,18 +863,18 @@ def ask_approval(key: str, name: str, ip: str) -> None:
         quiet = len(ASK_TIMES) >= 6
         if not quiet:
             ASK_TIMES.append(now)
-    log(t("новое устройство %r с %s ждёт подтверждения", "new device %r from %s is waiting for approval") % ((name or "Lampa")[:40], ip))
+    log(tr("новое устройство %r с %s ждёт подтверждения", "new device %r from %s is waiting for approval") % ((name or "Lampa")[:40], ip))
     if quiet:
         return
     text = "\n".join([
-        t("<b>Новое устройство просит доступ</b>", "<b>A new device asks for access</b>"),
+        tr("<b>Новое устройство просит доступ</b>", "<b>A new device asks for access</b>"),
         "%s · %s" % (esc(name or "Lampa"), esc(ip)),
         "",
-        t("Пустить к TorrServer и пульту? Если никто из своих сейчас не ставил плагин — «нет».", "Let it use TorrServer and the remote? If none of your people has just installed the plugin, press “no”."),
+        tr("Пустить к TorrServer и пульту? Если никто из своих сейчас не ставил плагин — «нет».", "Let it use TorrServer and the remote? If none of your people has just installed the plugin, press “no”."),
     ])
     markup = {"inline_keyboard": [[
-        {"text": t("✅ пустить", "✅ allow"), "callback_data": "ok:%s" % pid},
-        {"text": t("⛔ нет", "⛔ no"), "callback_data": "no:%s" % pid},
+        {"text": tr("✅ пустить", "✅ allow"), "callback_data": "ok:%s" % pid},
+        {"text": tr("⛔ нет", "⛔ no"), "callback_data": "no:%s" % pid},
     ]]}
 
     def send():
@@ -903,7 +903,7 @@ def approve_pending(pid: str, allow: bool) -> str:
     with LOCK:
         p = as_dict(as_dict(STATE.get("pending")).pop(pid, None))
         if not p:
-            return t("Запрос уже обработан или протух — см. /devices", "The request is already handled or has expired — see /devices")
+            return tr("Запрос уже обработан или протух — см. /devices", "The request is already handled or has expired — see /devices")
         key, name, ip = p.get("key") or "", p.get("name") or "Lampa", p.get("ip") or ""
         if allow:
             STATE.setdefault("trusted", {})[key] = {"name": name, "ip": ip, "at": int(time.time())}
@@ -913,10 +913,10 @@ def approve_pending(pid: str, allow: bool) -> str:
         else:
             STATE.setdefault("denied", {})[key] = int(time.time())
         save_state(STATE)
-    log(t("устройство %r %s: %s", "device %r %s: %s") % (name[:40], ip, t("пустили", "allowed") if allow else t("отказ", "denied")))
+    log(tr("устройство %r %s: %s", "device %r %s: %s") % (name[:40], ip, tr("пустили", "allowed") if allow else tr("отказ", "denied")))
     if allow:
-        return t("Пустил <b>%s</b> (%s). Отозвать — /devices", "Allowed <b>%s</b> (%s). Revoke in /devices") % (esc(name), esc(ip))
-    return t("Отказал <b>%s</b> (%s), неделю спрашивать не буду.", "Denied <b>%s</b> (%s); I will not ask again for a week.") % (esc(name), esc(ip))
+        return tr("Пустил <b>%s</b> (%s). Отозвать — /devices", "Allowed <b>%s</b> (%s). Revoke in /devices") % (esc(name), esc(ip))
+    return tr("Отказал <b>%s</b> (%s), неделю спрашивать не буду.", "Denied <b>%s</b> (%s); I will not ask again for a week.") % (esc(name), esc(ip))
 
 
 def revoke_device(short: str) -> str:
@@ -924,7 +924,7 @@ def revoke_device(short: str) -> str:
         trusted = as_dict(STATE.get("trusted"))
         key = next((k for k in trusted if short_key(k) == short), None)
         if not key:
-            return t("Такого устройства уже нет.", "That device is no longer there.")
+            return tr("Такого устройства уже нет.", "That device is no longer there.")
         info = as_dict(trusted.pop(key, None))
         did = key.split("@", 1)[0]
         ip = as_dict(STATE.get("device_ips")).pop(did, None) or info.get("ip") or ""
@@ -934,8 +934,8 @@ def revoke_device(short: str) -> str:
             as_dict(STATE.get("ip_devices")).pop(ip, None)
         STATE.setdefault("denied", {})[key] = int(time.time())
         save_state(STATE)
-    log(t("устройство %r %s отозвано", "device %r %s revoked") % (str(info.get("name"))[:40], ip))
-    return t("Отозвал <b>%s</b> (%s).", "Revoked <b>%s</b> (%s).") % (esc(info.get("name") or "Lampa"), esc(ip or t("IP неизвестен", "IP unknown")))
+    log(tr("устройство %r %s отозвано", "device %r %s revoked") % (str(info.get("name"))[:40], ip))
+    return tr("Отозвал <b>%s</b> (%s).", "Revoked <b>%s</b> (%s).") % (esc(info.get("name") or "Lampa"), esc(ip or tr("IP неизвестен", "IP unknown")))
 
 
 def cmd_devices(cid) -> None:
@@ -945,9 +945,9 @@ def cmd_devices(cid) -> None:
         devices = dict(as_dict(STATE.get("devices")))
         ips = dict(as_dict(STATE.get("device_ips")))
     if not approval_enabled():
-        send_text(cid, t("Подтверждение устройств выключено: нет привязанного чата.", "Device approval is off: no chat is bound."))
+        send_text(cid, tr("Подтверждение устройств выключено: нет привязанного чата.", "Device approval is off: no chat is bound."))
         return
-    lines = [t("<b>Устройства</b>", "<b>Devices</b>"), ""]
+    lines = [tr("<b>Устройства</b>", "<b>Devices</b>"), ""]
     rows = []
 
     def last_seen(key, info):
@@ -961,18 +961,18 @@ def cmd_devices(cid) -> None:
         ip = ips.get(key.split("@", 1)[0]) or info.get("ip") or "?"
         seen = last_seen(key, info)
         when = time.strftime("%d.%m %H:%M", time.localtime(seen)) if seen else "—"
-        line = t("✓ %s · %s · был %s", "✓ %s · %s · seen %s") % (esc(name), esc(ip), when)
+        line = tr("✓ %s · %s · был %s", "✓ %s · %s · seen %s") % (esc(name), esc(ip), when)
         ver = as_dict(devices.get(key.split("@", 1)[0])).get("ver")
         if ver:
-            line += t(" · плагин %s", " · plugin %s") % esc(ver)
+            line += tr(" · плагин %s", " · plugin %s") % esc(ver)
         lines.append(line)
         rows.append([{"text": "✖ %s %s" % (name[:20], ip), "callback_data": "rv:%s" % short_key(key)}])
     if not items:
-        lines.append(t("доверенных нет", "no trusted devices"))
+        lines.append(tr("доверенных нет", "no trusted devices"))
     now = time.time()
     waiting = [(pid, as_dict(p)) for pid, p in pend.items() if now - (as_dict(p).get("at") or 0) < PENDING_TTL]
     if waiting:
-        lines += ["", t("<b>Ждут ответа</b>", "<b>Waiting for an answer</b>")]
+        lines += ["", tr("<b>Ждут ответа</b>", "<b>Waiting for an answer</b>")]
         for pid, p in waiting[:10]:
             name, ip = p.get("name") or "Lampa", p.get("ip") or "?"
             lines.append("? %s · %s" % (esc(name), esc(ip)))
@@ -980,7 +980,7 @@ def cmd_devices(cid) -> None:
                 {"text": "✅ %s %s" % (name[:14], ip), "callback_data": "ok:%s" % pid},
                 {"text": "⛔", "callback_data": "no:%s" % pid},
             ])
-    lines += ["", t("Кнопка ✖ отзывает доступ.", "The ✖ button revokes access.")]
+    lines += ["", tr("Кнопка ✖ отзывает доступ.", "The ✖ button revokes access.")]
     send_text(cid, "\n".join(lines), {"inline_keyboard": rows} if rows else None)
 
 
@@ -994,7 +994,7 @@ def announce_trust() -> None:
     if not cid:
         return
     try:
-        send_text(cid, t("Новые устройства теперь пускаю только после подтверждения здесь. "
+        send_text(cid, tr("Новые устройства теперь пускаю только после подтверждения здесь. "
                          "Те, что уже были, оставил — проверь список, лишние отзови.",
                          "New devices are now let in only after approval here. "
                          "The ones that were already there are kept — check the list and revoke the extra ones."))
@@ -1026,10 +1026,10 @@ def format_watch_time(info: dict) -> str:
         return ""
     sec = int(time.time() - started)
     if sec < 45:
-        return t("только начал", "just started")
+        return tr("только начал", "just started")
     if sec < 3600:
-        return t("уже %d мин", "%d min in") % max(1, sec // 60)
-    return t("уже %d ч %d мин", "%d h %d min in") % (sec // 3600, (sec % 3600) // 60)
+        return tr("уже %d мин", "%d min in") % max(1, sec // 60)
+    return tr("уже %d ч %d мин", "%d h %d min in") % (sec // 3600, (sec % 3600) // 60)
 
 
 def guess_device_from_stream(link_or_hash: str):
@@ -1111,7 +1111,7 @@ def update_watch_progress(movie: dict, season=None, episode=None) -> None:
         # forward and never came back. We check only the switch to a
         # new season, so as not to hit TMDB on every player report.
         if ahead and not season_exists(movie, season):
-            log(t("progress: нет сезона %s у %s, пропускаю", "progress: no season %s for %s, skipping") % (season, key))
+            log(tr("progress: нет сезона %s у %s, пропускаю", "progress: no season %s for %s, skipping") % (season, key))
             season = episode = None
     with LOCK:
         cur = (STATE.get("watchlist") or {}).get(key)
@@ -1160,9 +1160,9 @@ def kb_releases(rows, movie, season=None, episode=None, extra=None):
     mid = movie.get("id")
     if mid:
         if in_watchlist(movie):
-            compact.append([{"text": t("отписаться", "unfollow"), "callback_data": "u:%s" % mid}])
+            compact.append([{"text": tr("отписаться", "unfollow"), "callback_data": "u:%s" % mid}])
         else:
-            compact.append([{"text": t("+ в отслеживание", "+ follow"), "callback_data": "w:%s" % mid}])
+            compact.append([{"text": tr("+ в отслеживание", "+ follow"), "callback_data": "w:%s" % mid}])
     return {"inline_keyboard": compact}
 
 
@@ -1221,7 +1221,7 @@ def device_sort_key(info: dict):
 
 def format_now_line(info: dict) -> str:
     movie = info.get("movie") or {}
-    title = esc(movie_title(movie) or info.get("title") or t("без названия", "untitled"))
+    title = esc(movie_title(movie) or info.get("title") or tr("без названия", "untitled"))
     lab = se_label(info.get("season"), info.get("episode"))
     year = ((movie.get("first_air_date") or movie.get("release_date") or "")[:4])
     dev = device_label(info)
@@ -1244,7 +1244,7 @@ def format_now_line(info: dict) -> str:
 
 
 def format_now(info: dict) -> str:
-    return t("<b>Сейчас</b>\n", "<b>Now</b>\n") + format_now_line(info)
+    return tr("<b>Сейчас</b>\n", "<b>Now</b>\n") + format_now_line(info)
 
 
 def remember_now(info: dict) -> None:
@@ -1349,7 +1349,7 @@ def prune_ts_db() -> None:
     try:
         rows = http_json(TS + "/torrents", {"action": "list"}, timeout=30) or []
     except Exception as e:
-        log(t("prune: список не получен: %s", "prune: could not get the list: %s") % e)
+        log(tr("prune: список не получен: %s", "prune: could not get the list: %s") % e)
         return
     cutoff = time.time() - TS_KEEP_DAYS * 86400
     old = []
@@ -1374,11 +1374,11 @@ def prune_ts_db() -> None:
         except Exception as e:
             errors += 1
             if errors >= 5:
-                log(t("prune: остановился на ошибках: %s", "prune: stopped on errors: %s") % e)
+                log(tr("prune: остановился на ошибках: %s", "prune: stopped on errors: %s") % e)
                 break
         time.sleep(0.02)
     if old:
-        log(t("prune: в базе TorrServer было %s, убрал %s старше %s дн.", "prune: TorrServer database had %s, removed %s older than %s d.") % (len(rows), removed, TS_KEEP_DAYS))
+        log(tr("prune: в базе TorrServer было %s, убрал %s старше %s дн.", "prune: TorrServer database had %s, removed %s older than %s d.") % (len(rows), removed, TS_KEEP_DAYS))
 
 
 def fallback_now() -> None:
@@ -1474,7 +1474,7 @@ def search_and_reply(cid, query: str, movie=None) -> None:
         if not rows:
             rows = tmdb_search(query, tv=False)
         if not rows:
-            send_text(cid, t("Ничего не нашёл по «%s»", "Nothing found for “%s”") % esc(query))
+            send_text(cid, tr("Ничего не нашёл по «%s»", "Nothing found for “%s”") % esc(query))
             return
         movie = tmdb_details(rows[0])
     else:
@@ -1491,7 +1491,7 @@ def search_and_reply(cid, query: str, movie=None) -> None:
     if movie.get("overview"):
         cap.append(esc(movie["overview"][:280]))
     if not releases:
-        cap.append(t("\nРаздач в JacRed нет", "\nNo torrents in JacRed"))
+        cap.append(tr("\nРаздач в JacRed нет", "\nNo torrents in JacRed"))
         send_card(cid, movie, "\n".join(cap))
         return
     top = releases[0]
@@ -1499,25 +1499,25 @@ def search_and_reply(cid, query: str, movie=None) -> None:
     season = se[0] if se else None
     episode = se[2] if se else None
     cap.append("")
-    cap.append(t("топ: <i>%s</i>", "top: <i>%s</i>") % esc((top.get("Title") or "")[:180]))
-    cap.append(t("%s сид · %s · %s", "%s seeds · %s · %s") % (top.get("Seeders") or 0, size_h(top.get("Size")), esc(top.get("Tracker") or "")))
+    cap.append(tr("топ: <i>%s</i>", "top: <i>%s</i>") % esc((top.get("Title") or "")[:180]))
+    cap.append(tr("%s сид · %s · %s", "%s seeds · %s · %s") % (top.get("Seeders") or 0, size_h(top.get("Size")), esc(top.get("Tracker") or "")))
     send_card(cid, movie, "\n".join(cap), kb_releases(releases, movie, season, episode))
 
 
 def cmd_help(cid) -> None:
     send_text(cid, "\n".join([
-        t("<b>santorr</b> в группе", "<b>santorr</b> in the group"),
+        tr("<b>santorr</b> в группе", "<b>santorr</b> in the group"),
         "",
-        t("/now — Shield и Mac отдельно (без спама в чат)", "/now — Shield and Mac separately (no chat spam)"),
-        t("/find название — поиск TMDB + JacRed", "/find title — search TMDB + JacRed"),
-        t("/add название — добавить сериал в /watch", "/add title — add a series to /watch"),
-        t("/watch — сейчас смотрим", "/watch — watching now"),
-        t("/wait — следим, дальняя дата сезона", "/wait — following, next season far away"),
-        t("/wait название — сразу на полку", "/wait title — straight to the shelf"),
-        t("/unwatch — отписаться от сериала", "/unwatch — unfollow a series"),
-        t("/devices — кто подключён к TorrServer, отозвать доступ", "/devices — who is connected to TorrServer, revoke access"),
+        tr("/now — Shield и Mac отдельно (без спама в чат)", "/now — Shield and Mac separately (no chat spam)"),
+        tr("/find название — поиск TMDB + JacRed", "/find title — search TMDB + JacRed"),
+        tr("/add название — добавить сериал в /watch", "/add title — add a series to /watch"),
+        tr("/watch — сейчас смотрим", "/watch — watching now"),
+        tr("/wait — следим, дальняя дата сезона", "/wait — following, next season far away"),
+        tr("/wait название — сразу на полку", "/wait title — straight to the shelf"),
+        tr("/unwatch — отписаться от сериала", "/unwatch — unfollow a series"),
+        tr("/devices — кто подключён к TorrServer, отозвать доступ", "/devices — who is connected to TorrServer, revoke access"),
         "",
-        t("Кнопка ▶ открывает раздачу в Lampе. «+ в отслеживание» / «отписаться» под карточкой.", "The ▶ button opens the torrent in Lampa. “+ follow” / “unfollow” are under the card."),
+        tr("Кнопка ▶ открывает раздачу в Lampе. «+ в отслеживание» / «отписаться» под карточкой.", "The ▶ button opens the torrent in Lampa. “+ follow” / “unfollow” are under the card."),
     ]))
 
 
@@ -1528,17 +1528,17 @@ def cmd_now(cid) -> None:
             fallback_now()
             sessions = active_now_sessions()
     if not sessions:
-        send_text(cid, t("Сейчас никто не смотрит.", "Nobody is watching right now."))
+        send_text(cid, tr("Сейчас никто не смотрит.", "Nobody is watching right now."))
         return
     if len(sessions) == 1:
         info = sessions[0]
         movie = info.get("movie") or {}
         markup = None
         if movie.get("id"):
-            markup = {"inline_keyboard": [[{"text": t("найти раздачи", "find torrents"), "callback_data": "f:%s" % movie["id"]}]]}
+            markup = {"inline_keyboard": [[{"text": tr("найти раздачи", "find torrents"), "callback_data": "f:%s" % movie["id"]}]]}
         send_card(cid, movie, format_now(info), markup)
         return
-    lines = [t("<b>Сейчас</b>", "<b>Now</b>"), ""]
+    lines = [tr("<b>Сейчас</b>", "<b>Now</b>"), ""]
     for info in sessions:
         lines.append(format_now_line(info))
         lines.append("")
@@ -1578,21 +1578,21 @@ def render_watch_block(rows, mode: str):
         if prog:
             lines.extend(prog)
         else:
-            lines.append(t("▸ ещё не смотрели в торренте", "▸ not watched from a torrent yet"))
+            lines.append(tr("▸ ещё не смотрели в торренте", "▸ not watched from a torrent yet"))
         lines.append("")
         if not mid:
             continue
-        short = title[:22] or t("сериал", "series")
+        short = title[:22] or tr("сериал", "series")
         if mode == "watch":
             buttons.append([
                 {"text": "▶ " + short, "callback_data": "f:%s" % mid},
-                {"text": t("✓ отсмотрено", "✓ watched to the end"), "callback_data": "o:%s" % mid},
+                {"text": tr("✓ отсмотрено", "✓ watched to the end"), "callback_data": "o:%s" % mid},
                 {"text": "✕", "callback_data": "u:%s" % mid},
             ])
         else:
             buttons.append([
                 {"text": "▶ " + short, "callback_data": "f:%s" % mid},
-                {"text": t("в просмотр", "back to watching"), "callback_data": "b:%s" % mid},
+                {"text": tr("в просмотр", "back to watching"), "callback_data": "b:%s" % mid},
                 {"text": "✕", "callback_data": "u:%s" % mid},
             ])
     return lines, buttons
@@ -1600,9 +1600,9 @@ def render_watch_block(rows, mode: str):
 
 def list_nav_buttons(mode: str, watching: int, waiting: int):
     if mode == "watch" and waiting:
-        return [[{"text": t("👁  следим  ·  %s", "👁  following  ·  %s") % waiting, "callback_data": "lw"}]]
+        return [[{"text": tr("👁  следим  ·  %s", "👁  following  ·  %s") % waiting, "callback_data": "lw"}]]
     if mode == "wait":
-        label = t("▶️  смотрим  ·  %s", "▶️  watching  ·  %s") % watching if watching else t("▶️  смотрим", "▶️  watching")
+        label = tr("▶️  смотрим  ·  %s", "▶️  watching  ·  %s") % watching if watching else tr("▶️  смотрим", "▶️  watching")
         return [[{"text": label, "callback_data": "ls"}]]
     return []
 
@@ -1611,7 +1611,7 @@ def cmd_watch(cid) -> None:
     with LOCK:
         items = [v for v in (STATE.get("watchlist") or {}).values() if v.get("manual")]
     if not items:
-        send_text(cid, t("Список пуст. /add название или кнопка «+ в отслеживание».", "The list is empty. /add title or the “+ follow” button."))
+        send_text(cid, tr("Список пуст. /add название или кнопка «+ в отслеживание».", "The list is empty. /add title or the “+ follow” button."))
         return
     items.sort(key=lambda x: -(x.get("updated") or 0))
     watching, waiting = classify_watch_items(items)
@@ -1619,7 +1619,7 @@ def cmd_watch(cid) -> None:
     if not watching:
         send_text(
             cid,
-            t("<b>▶️ Смотрим</b>\n\n<i>сейчас ничего не смотрим</i>", "<b>▶️ Watching</b>\n\n<i>nothing at the moment</i>"),
+            tr("<b>▶️ Смотрим</b>\n\n<i>сейчас ничего не смотрим</i>", "<b>▶️ Watching</b>\n\n<i>nothing at the moment</i>"),
             {"inline_keyboard": nav} if nav else None,
         )
         return
@@ -1627,7 +1627,7 @@ def cmd_watch(cid) -> None:
     buttons.extend(nav)
     send_text(
         cid,
-        t("<b>▶️ Смотрим</b>\n\n", "<b>▶️ Watching</b>\n\n") + "\n".join(body).strip(),
+        tr("<b>▶️ Смотрим</b>\n\n", "<b>▶️ Watching</b>\n\n") + "\n".join(body).strip(),
         {"inline_keyboard": buttons} if buttons else None,
     )
 
@@ -1640,7 +1640,7 @@ def cmd_wait(cid, query: str = "") -> None:
     with LOCK:
         items = [v for v in (STATE.get("watchlist") or {}).values() if v.get("manual")]
     if not items:
-        send_text(cid, t("Полка пуста. Кнопка «отсмотрено» в /watch или /wait название.", "The shelf is empty. Use the “watched to the end” button in /watch or /wait title."))
+        send_text(cid, tr("Полка пуста. Кнопка «отсмотрено» в /watch или /wait название.", "The shelf is empty. Use the “watched to the end” button in /watch or /wait title."))
         return
     items.sort(key=lambda x: -(x.get("updated") or 0))
     watching, waiting = classify_watch_items(items)
@@ -1648,7 +1648,7 @@ def cmd_wait(cid, query: str = "") -> None:
     if not waiting:
         send_text(
             cid,
-            t("<b>👁 Следим</b>\n\n<i>пока нечего ждать</i>", "<b>👁 Following</b>\n\n<i>nothing to wait for yet</i>"),
+            tr("<b>👁 Следим</b>\n\n<i>пока нечего ждать</i>", "<b>👁 Following</b>\n\n<i>nothing to wait for yet</i>"),
             {"inline_keyboard": nav} if nav else None,
         )
         return
@@ -1656,7 +1656,7 @@ def cmd_wait(cid, query: str = "") -> None:
     buttons.extend(nav)
     send_text(
         cid,
-        t("<b>👁 Следим</b>\n\n", "<b>👁 Following</b>\n\n") + "\n".join(body).strip(),
+        tr("<b>👁 Следим</b>\n\n", "<b>👁 Following</b>\n\n") + "\n".join(body).strip(),
         {"inline_keyboard": buttons} if buttons else None,
     )
 
@@ -1674,13 +1674,13 @@ def parse_bot_command(text: str):
 def cmd_add(cid, query: str, shelf=False) -> None:
     query = (query or "").strip()
     if not query:
-        send_text(cid, t("Напиши: /wait название", "Type: /wait title") if shelf else t("Напиши: /add название сериала", "Type: /add series title"))
+        send_text(cid, tr("Напиши: /wait название", "Type: /wait title") if shelf else tr("Напиши: /add название сериала", "Type: /add series title"))
         return
     rows = tmdb_search(query, tv=True)
     if not rows:
         rows = tmdb_search(query, tv=False)
     if not rows:
-        send_text(cid, t("Не нашёл «%s»", "Could not find “%s”") % esc(query))
+        send_text(cid, tr("Не нашёл «%s»", "Could not find “%s”") % esc(query))
         return
     prefix = "h:" if shelf else "w:"
     if len(rows) > 1:
@@ -1694,14 +1694,14 @@ def cmd_add(cid, query: str, shelf=False) -> None:
             if y:
                 label += " (%s)" % y
             buttons.append([{"text": label[:60], "callback_data": "%s%s" % (prefix, mid)}])
-        send_text(cid, t("Выбери сериал:", "Pick a series:"), {"inline_keyboard": buttons})
+        send_text(cid, tr("Выбери сериал:", "Pick a series:"), {"inline_keyboard": buttons})
         return
     movie = slim_movie(tmdb_details(rows[0]))
     subscribe_watch(movie, shelf=shelf)
     if shelf:
-        send_text(cid, t("На полку: «%s»", "To the shelf: “%s”") % esc(movie_title(movie)))
+        send_text(cid, tr("На полку: «%s»", "To the shelf: “%s”") % esc(movie_title(movie)))
     else:
-        send_text(cid, t("Добавил «%s» в /watch", "Added “%s” to /watch") % esc(movie_title(movie)))
+        send_text(cid, tr("Добавил «%s» в /watch", "Added “%s” to /watch") % esc(movie_title(movie)))
 
 
 def cmd_unwatch(cid, query: str = "") -> None:
@@ -1711,30 +1711,30 @@ def cmd_unwatch(cid, query: str = "") -> None:
             items = list((STATE.get("watchlist") or {}).items())
         if query.isdigit():
             if remove_watch(query):
-                send_text(cid, t("Убрал из отслеживания.", "Unfollowed."))
+                send_text(cid, tr("Убрал из отслеживания.", "Unfollowed."))
             else:
-                send_text(cid, t("Нет такого id в списке.", "No such id in the list."))
+                send_text(cid, tr("Нет такого id в списке.", "No such id in the list."))
             return
         q = query.lower().replace("ё", "е")
         for key, it in items:
             title = (it.get("title") or movie_title(it.get("movie") or {})).lower().replace("ё", "е")
             if q in title:
                 remove_watch(key)
-                send_text(cid, t("Убрал «%s»", "Removed “%s”") % esc(it.get("title") or title))
+                send_text(cid, tr("Убрал «%s»", "Removed “%s”") % esc(it.get("title") or title))
                 return
-        send_text(cid, t("Не нашёл в списке.", "Not found in the list."))
+        send_text(cid, tr("Не нашёл в списке.", "Not found in the list."))
         return
     cmd_watch(cid)
 
 
 def cmd_catalog(cid) -> None:
-    send_text(cid, t("Читаю закреплённое сообщение…", "Reading the pinned message…"))
+    send_text(cid, tr("Читаю закреплённое сообщение…", "Reading the pinned message…"))
     items = refresh_catalog_from_pin()
     if not items:
         with LOCK:
             items = STATE.get("catalog") or []
     if not items:
-        send_text(cid, t("В закрепе нет списка. Напишите сериалы по одному в строке, закрепите сообщение, снова /catalog.", "The pinned message has no list. Write the series one per line, pin the message, then /catalog again."))
+        send_text(cid, tr("В закрепе нет списка. Напишите сериалы по одному в строке, закрепите сообщение, снова /catalog.", "The pinned message has no list. Write the series one per line, pin the message, then /catalog again."))
         return
     buttons = []
     for it in items[:20]:
@@ -1743,7 +1743,7 @@ def cmd_catalog(cid) -> None:
         title = it.get("query") or movie_title(movie)
         if mid:
             buttons.append([{"text": title[:60], "callback_data": "f:%s" % mid}])
-    send_text(cid, t("Нашёл %s названий", "Found %s titles") % len(items), {"inline_keyboard": buttons} if buttons else None)
+    send_text(cid, tr("Нашёл %s названий", "Found %s titles") % len(items), {"inline_keyboard": buttons} if buttons else None)
 
 
 def devices_markup(rid: str):
@@ -1751,7 +1751,7 @@ def devices_markup(rid: str):
     if not live:
         return None
     if len(live) == 1:
-        return {"inline_keyboard": [[{"text": t("▶ включить на %s", "▶ play on %s") % live[0][1].get("name", "Lampa"), "callback_data": "d:%s:%s" % (rid, live[0][0])}]]}
+        return {"inline_keyboard": [[{"text": tr("▶ включить на %s", "▶ play on %s") % live[0][1].get("name", "Lampa"), "callback_data": "d:%s:%s" % (rid, live[0][0])}]]}
     row = []
     for did, info in live[:3]:
         row.append({"text": info.get("name") or "Lampa", "callback_data": "d:%s:%s" % (rid, did)})
@@ -1762,15 +1762,15 @@ def play_release(cid, rid: str, device_id=None) -> None:
     with LOCK:
         rel = (STATE.get("releases") or {}).get(rid)
     if not rel:
-        send_text(cid, t("Раздача уже протухла — найди ещё раз /find", "That torrent has expired — search again with /find"))
+        send_text(cid, tr("Раздача уже протухла — найди ещё раз /find", "That torrent has expired — search again with /find"))
         return
     live = online_devices()
     if not live:
         enqueue_play(rel, device_id)
-        send_text(cid, t("Lampa сейчас не на связи. Открой её на Shield или Mac — включу в течение пары минут.", "Lampa is offline right now. Open it on Shield or Mac and I will start it within a couple of minutes."))
+        send_text(cid, tr("Lampa сейчас не на связи. Открой её на Shield или Mac — включу в течение пары минут.", "Lampa is offline right now. Open it on Shield or Mac and I will start it within a couple of minutes."))
         return
     if not device_id and len(live) > 1:
-        send_text(cid, t("Куда включить?", "Where to play?"), devices_markup(rid))
+        send_text(cid, tr("Куда включить?", "Where to play?"), devices_markup(rid))
         return
     enqueue_play(rel, device_id or live[0][0])
     where = "Lampa"
@@ -1778,7 +1778,7 @@ def play_release(cid, rid: str, device_id=None) -> None:
         if not device_id or did == device_id:
             where = info.get("name") or "Lampa"
             break
-    send_text(cid, t("Отправил на <b>%s</b>: %s", "Sent to <b>%s</b>: %s") % (esc(where), esc((rel.get("title") or "")[:160])))
+    send_text(cid, tr("Отправил на <b>%s</b>: %s", "Sent to <b>%s</b>: %s") % (esc(where), esc((rel.get("title") or "")[:160])))
 
 
 def on_callback(cb: dict) -> None:
@@ -1794,7 +1794,7 @@ def on_callback(cb: dict) -> None:
     if not cid:
         return
     if not chat_allowed(msg.get("chat"), cb.get("from")):
-        log(t("чужой чат %s: кнопка %r — игнор", "foreign chat %s: button %r — ignored") % (cid, data[:40]))
+        log(tr("чужой чат %s: кнопка %r — игнор", "foreign chat %s: button %r — ignored") % (cid, data[:40]))
         return
     if data.startswith("ok:"):
         send_text(cid, approve_pending(data[3:], True))
@@ -1829,7 +1829,7 @@ def on_callback(cb: dict) -> None:
             except Exception:
                 movie = slim_movie(tmdb_get("movie/%s" % mid))
         subscribe_watch(movie)
-        send_text(cid, t("Слежу за «%s» — /watch", "Following “%s” — /watch") % esc(movie_title(movie) or mid))
+        send_text(cid, tr("Слежу за «%s» — /watch", "Following “%s” — /watch") % esc(movie_title(movie) or mid))
         return
     if data.startswith("h:"):
         mid = data[2:]
@@ -1842,30 +1842,30 @@ def on_callback(cb: dict) -> None:
             except Exception:
                 movie = slim_movie(tmdb_get("movie/%s" % mid))
         subscribe_watch(movie, shelf=True)
-        send_text(cid, t("На полку: «%s» — /wait", "To the shelf: “%s” — /wait") % esc(movie_title(movie) or mid))
+        send_text(cid, tr("На полку: «%s» — /wait", "To the shelf: “%s” — /wait") % esc(movie_title(movie) or mid))
         return
     if data.startswith("o:"):
         title = set_shelf(data[2:], True)
         if title:
-            send_text(cid, t("«%s» отсмотрено, жду сезон — /wait", "“%s” watched to the end, waiting for a season — /wait") % esc(title))
+            send_text(cid, tr("«%s» отсмотрено, жду сезон — /wait", "“%s” watched to the end, waiting for a season — /wait") % esc(title))
         else:
-            send_text(cid, t("Нет в списке.", "Not in the list."))
+            send_text(cid, tr("Нет в списке.", "Not in the list."))
         return
     if data.startswith("b:"):
         title = set_shelf(data[2:], False)
         if title:
-            send_text(cid, t("«%s» снова в просмотре", "“%s” is back in watching") % esc(title))
+            send_text(cid, tr("«%s» снова в просмотре", "“%s” is back in watching") % esc(title))
         else:
-            send_text(cid, t("Нет в списке.", "Not in the list."))
+            send_text(cid, tr("Нет в списке.", "Not in the list."))
         return
     if data.startswith("u:"):
         mid = data[2:]
         with LOCK:
             title = (STATE.get("watchlist") or {}).get(mid, {}).get("title") or mid
         if remove_watch(mid):
-            send_text(cid, t("Отписался от «%s»", "Unfollowed “%s”") % esc(title))
+            send_text(cid, tr("Отписался от «%s»", "Unfollowed “%s”") % esc(title))
         else:
-            send_text(cid, t("Уже нет в списке.", "No longer in the list."))
+            send_text(cid, tr("Уже нет в списке.", "No longer in the list."))
         return
     if data.startswith("f:"):
         mid = data[2:]
@@ -1925,7 +1925,7 @@ def on_message(msg: dict) -> None:
     if bound is None and chat.get("type") in ("group", "supergroup"):
         bind_chat(cid, chat.get("title") or "")
     if not chat_allowed(chat, msg.get("from")):
-        log(t("чужой чат %s %r (%s) — игнор", "foreign chat %s %r (%s) — ignored") % (cid, (chat.get("title") or "")[:40], chat.get("type")))
+        log(tr("чужой чат %s %r (%s) — игнор", "foreign chat %s %r (%s) — ignored") % (cid, (chat.get("title") or "")[:40], chat.get("type")))
         return
     text = (msg.get("text") or msg.get("caption") or "").strip()
     if not text:
@@ -2018,11 +2018,11 @@ def check_new_versions() -> None:
                         when = format_date(air)
                         label = se_label(nxt.get("season_number"), nxt.get("episode_number"))
                         if days == 0:
-                            soon = t("сегодня", "today")
+                            soon = tr("сегодня", "today")
                         elif days == 1:
-                            soon = t("завтра", "tomorrow")
+                            soon = tr("завтра", "tomorrow")
                         else:
-                            soon = t("через %s дн.", "in %s d.") % days
+                            soon = tr("через %s дн.", "in %s d.") % days
                         send_text(
                             cid,
                             "«%s»: %s %s — %s" % (esc(title), soon, label, when),
@@ -2054,14 +2054,14 @@ def check_new_versions() -> None:
             reasons = []
             if st == "waiting_season":
                 if air_s > watched_s:
-                    reasons.append(t("вышел новый сезон %s", "new season out: %s") % se_label(air_s, air_e))
+                    reasons.append(tr("вышел новый сезон %s", "new season out: %s") % se_label(air_s, air_e))
                 if torrent_s > watched_s:
-                    reasons.append(t("в раздачах новый сезон %s", "new season in torrents: %s") % se_label(torrent_s, torrent_e))
+                    reasons.append(tr("в раздачах новый сезон %s", "new season in torrents: %s") % se_label(torrent_s, torrent_e))
             else:
                 if watched_s and air_s and (air_s > watched_s or (air_s == watched_s and air_e > watched_e)):
-                    reasons.append(t("на TMDB уже %s", "TMDB already has %s") % se_label(air_s, air_e))
+                    reasons.append(tr("на TMDB уже %s", "TMDB already has %s") % se_label(air_s, air_e))
                 if watched_s and torrent_s and (torrent_s > watched_s or (torrent_s == watched_s and torrent_e > watched_e)):
-                    reasons.append(t("в раздачах %s", "torrents have %s") % se_label(torrent_s, torrent_e))
+                    reasons.append(tr("в раздачах %s", "torrents have %s") % se_label(torrent_s, torrent_e))
             if st != "waiting_season" and best and watched_s and watched_e:
                 same = (torrent_s == watched_s and torrent_e >= watched_e)
                 seen_tier = max(int(it.get("tier") or 0), quality_tier(it.get("release") or ""))
@@ -2099,8 +2099,8 @@ def check_new_versions() -> None:
             if not fresh:
                 continue
             cap = [
-                t("<b>Новое: %s</b>", "<b>New: %s</b>") % esc(title),
-                t("смотрели %s", "watched %s") % (se_label(watched_s, watched_e) or t("начало", "the beginning")),
+                tr("<b>Новое: %s</b>", "<b>New: %s</b>") % esc(title),
+                tr("смотрели %s", "watched %s") % (se_label(watched_s, watched_e) or tr("начало", "the beginning")),
                 " · ".join(reasons),
             ]
             if best:
@@ -2207,7 +2207,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = None
         if not isinstance(payload, dict) or payload.get("action") != "get":
             ip = (self.headers.get("X-Real-IP") or self.client_address[0] or "")[:64]
-            log(t("ts-settings: отказ %s action=%r", "ts-settings: denied %s action=%r") % (ip, (payload or {}).get("action") if isinstance(payload, dict) else None))
+            log(tr("ts-settings: отказ %s action=%r", "ts-settings: denied %s action=%r") % (ip, (payload or {}).get("action") if isinstance(payload, dict) else None))
             self._cors(403, b'{"error":"read only"}')
             return
         req = urllib.request.Request(
@@ -2310,14 +2310,14 @@ def checker_loop() -> None:
 
 def telegram_loop() -> None:
     tg("setMyCommands", {"commands": [
-        {"command": "now", "description": t("Shield / Mac отдельно", "Shield / Mac separately")},
-        {"command": "find", "description": t("поиск и раздачи", "search and torrents")},
-        {"command": "add", "description": t("добавить в /watch", "add to /watch")},
-        {"command": "watch", "description": t("сейчас смотрим", "watching now")},
-        {"command": "wait", "description": t("следим, дальняя дата", "following, far date")},
-        {"command": "unwatch", "description": t("отписаться", "unfollow")},
-        {"command": "devices", "description": t("кто подключён, отозвать доступ", "who is connected, revoke access")},
-        {"command": "help", "description": t("как пользоваться", "how to use")},
+        {"command": "now", "description": tr("Shield / Mac отдельно", "Shield / Mac separately")},
+        {"command": "find", "description": tr("поиск и раздачи", "search and torrents")},
+        {"command": "add", "description": tr("добавить в /watch", "add to /watch")},
+        {"command": "watch", "description": tr("сейчас смотрим", "watching now")},
+        {"command": "wait", "description": tr("следим, дальняя дата", "following, far date")},
+        {"command": "unwatch", "description": tr("отписаться", "unfollow")},
+        {"command": "devices", "description": tr("кто подключён, отозвать доступ", "who is connected, revoke access")},
+        {"command": "help", "description": tr("как пользоваться", "how to use")},
     ]})
     log("telegram poll")
     announce_trust()
@@ -2354,13 +2354,13 @@ def telegram_loop() -> None:
 
 def main() -> None:
     if not BOT_TOKEN:
-        log(t("нет BOT_API_TOKEN — пульт Lampa не подключится", "BOT_API_TOKEN is not set — the Lampa remote will not connect"))
+        log(tr("нет BOT_API_TOKEN — пульт Lampa не подключится", "BOT_API_TOKEN is not set — the Lampa remote will not connect"))
     DATA.mkdir(parents=True, exist_ok=True)
     init_trust()
     threading.Thread(target=http_loop, daemon=True).start()
     threading.Thread(target=checker_loop, daemon=True).start()
     if not TOKEN:
-        log(t("нет TELEGRAM_BOT_TOKEN — http живой, telegram нет", "TELEGRAM_BOT_TOKEN is not set — http is up, telegram is not"))
+        log(tr("нет TELEGRAM_BOT_TOKEN — http живой, telegram нет", "TELEGRAM_BOT_TOKEN is not set — http is up, telegram is not"))
         while True:
             time.sleep(60)
     telegram_loop()
