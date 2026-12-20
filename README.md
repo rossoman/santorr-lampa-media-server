@@ -101,7 +101,8 @@ The unit and cron file assume `/opt/santorr`; for another path edit `contrib/san
 `contrib/cron.d-santorr-jacred`.
 
 > [!NOTE]
-> The bot and the plugin speak Russian for now. Code comments, script messages and this page are in English.
+> The interface is in English and Russian. The bot's language is `BOT_LANG` in `.env` (`ru` by default, `en` for
+> English); the plugin follows the language set in Lampa — Russian for ru/uk/be, English otherwise.
 
 <a id="lampa"></a>
 
