@@ -6,6 +6,7 @@
 
 **English** · [Русский](README.ru.md)
 
+[![Release](https://img.shields.io/github/v/release/rossoman/santorr-lampa-media-server?style=flat-square)](https://github.com/rossoman/santorr-lampa-media-server/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/rossoman/santorr-lampa-media-server?style=flat-square)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/rossoman/santorr-lampa-media-server?style=flat-square)](https://github.com/rossoman/santorr-lampa-media-server/stargazers)
 [![Last commit](https://img.shields.io/github/last-commit/rossoman/santorr-lampa-media-server?style=flat-square)](https://github.com/rossoman/santorr-lampa-media-server/commits/main)
