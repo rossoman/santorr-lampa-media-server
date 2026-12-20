@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Ставит расписание обновления JacRed.
-# Root — /etc/cron.d/santorr-jacred. Иначе — crontab пользователя.
+# Installs the JacRed refresh schedule.
+# Root — /etc/cron.d/santorr-jacred. Otherwise — the user's crontab.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -11,7 +11,7 @@ LINE="0 * * * * ${HERE}/refresh-jacred.sh >/dev/null 2>&1"
 if [[ "$(id -u)" -eq 0 ]]; then
     cp "$ROOT/contrib/cron.d-santorr-jacred" /etc/cron.d/santorr-jacred
     chmod 644 /etc/cron.d/santorr-jacred
-    echo "установлен /etc/cron.d/santorr-jacred"
+    echo "installed /etc/cron.d/santorr-jacred"
     for user in ${SUDO_USER:-} root; do
         if id "$user" &>/dev/null; then
             tmp="$(mktemp)"

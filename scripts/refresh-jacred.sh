@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Свежие страницы трекеров в FileDB. sync.jacred.stream на этом JacRed не отдаёт fbd.
+# Fresh tracker pages into FileDB. sync.jacred.stream does not serve fbd on this JacRed.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -63,7 +63,7 @@ MEGA_TIMEOUT="${JACRED_MEGAPEER_TIMEOUT:-600}"
 pids=()
 run() { parse "$1" "$2" & pids+=("$!"); }
 
-# Быстрые трекеры — параллельно.
+# Fast trackers — in parallel.
 run /cron/rutor/parse "$FAST_TIMEOUT"
 run /cron/torrentby/parse "$FAST_TIMEOUT"
 run /cron/bitru/parse "$FAST_TIMEOUT"
@@ -76,7 +76,7 @@ for pid in "${pids[@]}"; do
     wait "$pid" || true
 done
 
-# Megapeer (megapeer.vip) парсится 7–10 мин — отдельно, с большим таймаутом.
+# Megapeer (megapeer.vip) takes 7–10 min to parse — separately, with a long timeout.
 parse /cron/megapeer/parse "$MEGA_TIMEOUT"
 
 log "lastupdatedb $(curl -fsS --max-time 8 "${JACRED}/lastupdatedb" || true)"

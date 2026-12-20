@@ -80,9 +80,9 @@ out = out.replace("__MEGAPEER_PROXY_BLOCK__", megapeer_proxy_block())
 dest = ROOT / "data/jacred/config/init.yaml"
 dest.parent.mkdir(parents=True, exist_ok=True)
 dest.write_text(out, encoding="utf-8")
-# JacRed в образе — uid 1000, не PUID Jackett (на сервере 1023).
-# В файле куки трекеров и пароль прокси: закрываем от остальных на хосте,
-# но только если владельцем стал JacRed — иначе он сам его не прочтёт.
+# JacRed in the image runs as uid 1000, not Jackett's PUID (1023 on the server).
+# The file holds tracker cookies and the proxy password: we close it to everyone else on the host,
+# but only if JacRed became the owner — otherwise it could not read it itself.
 try:
     os.chown(dest, 1000, 1000)
     os.chmod(dest, 0o640)

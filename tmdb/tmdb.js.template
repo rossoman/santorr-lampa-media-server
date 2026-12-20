@@ -65,8 +65,8 @@
         return rel + (rel.indexOf('?') < 0 ? '?' : '&') + 'include_adult=true';
     }
 
-    // 18+ в «Историю просмотров» Lampa не пишем. У эротики из подборок TMDB
-    // флага adult нет, поэтому запоминаем id карточек из этих списков.
+    // 18+ is not written to Lampa's "Watch history". Erotica from TMDB collections has
+    // no adult flag, so we remember the ids of cards from those lists.
     var ADULT_IDS_KEY = 'santorr_adult_ids';
     var ADULT_IDS_LIMIT = 4000;
     var EROTIC_LIST_URL = /[?&]with_keywords=256466(%7C|\||&|$)/i;
@@ -107,8 +107,8 @@
     function isAdultCard(card) {
         if (!card) return false;
         if (card.adult === true || card.adult === 'true') return true;
-        // Lampa при сохранении закладки поле adult выбрасывает, а метку
-        // качества, которую мы ставим взрослым карточкам, оставляет
+        // When saving a bookmark Lampa drops the adult field but keeps the
+        // quality label that we put on adult cards
         if (card.release_quality === '18+') return true;
         if (card.santorrFeed || /^santorr-18-/.test(String(card.id))) return true;
         var key = cardKey(card);
@@ -127,8 +127,8 @@
         return Array.isArray(v) ? v : [];
     }
 
-    // Карточка без пометок (открыта из поиска, лежит в истории давно):
-    // спрашиваем TMDB один раз — флаг adult и ключевые слова эротики.
+    // A card without marks (opened from search, or sitting in history for a long time):
+    // ask TMDB once — the adult flag and erotica keywords.
     function verifyAdultCard(card, done) {
         done = done || function () {};
         var key = cardKey(card);
@@ -158,7 +158,7 @@
             '?api_key=' + Lampa.TMDB.key() + '&append_to_response=keywords&language=ru'), true);
         xhr.timeout = 15000;
         xhr.onload = function () {
-            // карточки в TMDB нет — больше не спрашиваем
+            // the card is not in TMDB — do not ask again
             if (xhr.status === 404) markClean();
             if (xhr.status !== 200) return finish();
             var full;
@@ -177,9 +177,9 @@
         xhr.send();
     }
 
-    // «История просмотров» аккаунта CUB хранится на сервере, и убрать оттуда
-    // одну запись нечем — прячем 18+ на самом экране. Чужую историю
-    // (friend_id) фильтруем так же.
+    // The CUB account's "Watch history" is stored on the server, and there is no way to remove
+    // a single entry from it — so we hide 18+ on the screen itself. Someone else's history
+    // (friend_id) is filtered the same way.
     function historyCard(card) {
         var wh = card && card.watch_history;
         var m = wh && String(wh.card_id || '').match(/^(tv|movie)_(\d+)$/);
@@ -226,8 +226,8 @@
                     verifyAdultCard(card);
                     return;
                 }
-                // с аккаунтом CUB удаление уходит на сервер и карточка ещё
-                // какое-то время в списке — второй раз за минуту не шлём
+                // with a CUB account the deletion goes to the server and the card stays in the
+                // list for a while — do not send it a second time within a minute
                 var id = String(card.id);
                 if (adultRemoving[id] && now - adultRemoving[id] < 60000) return;
                 adultRemoving[id] = now;
@@ -254,7 +254,7 @@
             }
             return origAdd.apply(this, arguments);
         };
-        // CUB: «что сейчас смотрю» уходит на сервер и попадает в историю аккаунта
+        // CUB: "now watching" goes to the server and ends up in the account history
         try {
             if (Lampa.Socket && Lampa.Socket.send && !Lampa.Socket.__santorr18) {
                 Lampa.Socket.__santorr18 = true;
@@ -267,7 +267,7 @@
             }
         } catch (e) {}
         try { guardAccountHistory(); } catch (e) {}
-        // закладки аккаунта CUB подгружаются уже после старта
+        // CUB account bookmarks are loaded after startup
         cleanAdultHistory();
         [3000, 15000, 60000].forEach(function (ms) { setTimeout(cleanAdultHistory, ms); });
         if (Lampa.Listener) {
@@ -2074,7 +2074,7 @@
             if (!movie || !isTv(movie)) return;
             var pos = readContinuePositionSync(movie);
             if (!pos || !pos.season || !pos.episode) return;
-            // догадку по фильтру сезонов боту не шлём: это не просмотр
+            // a guess based on the season filter is not sent to the bot: it is not a viewing
             if (pos.guess) return;
             var key = String(movie.id || movie.tmdb_id || '');
             if (key === lastWatchSync.key && pos.season === lastWatchSync.season && pos.episode === lastWatchSync.episode) return;
@@ -2148,8 +2148,8 @@
         if (torrent) return torrent;
         var saved = readOnlineWatchedLast(card);
         var floor = readFilterSeason(card);
-        // Фильтр сезонов без записи по карточке берётся общий, от прошлого
-        // сериала: у «Айда!» с одним сезоном так появился S02E01.
+        // Without a saved entry for the card, the season filter is the shared one, left over from the previous
+        // series: that is how "Ayda!", which has one season, got S02E01.
         var total = parseInt(card.number_of_seasons, 10) || 0;
         if (total && floor > total) floor = 0;
         if (saved && total && (parseInt(saved.season, 10) || 0) > total) saved = null;

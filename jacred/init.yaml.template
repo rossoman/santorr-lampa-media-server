@@ -1,4 +1,4 @@
-# Runtime-копия: data/jacred/config/init.yaml (секреты подставляет up.sh).
+# Runtime copy: data/jacred/config/init.yaml (up.sh fills in the secrets).
 listenip: 127.0.0.1
 listenport: 9118
 apikey: ""

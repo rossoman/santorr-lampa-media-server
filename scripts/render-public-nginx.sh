@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Рендер contrib/nginx-santorr.conf → sites-available (WAN_IP, имя витрины из .env).
+# Render contrib/nginx-santorr.conf → sites-available (WAN_IP, public front name from .env).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -7,7 +7,7 @@ cd "$ROOT"
 DEST="${1:-/etc/nginx/sites-available/santorr.conf}"
 
 if [[ ! -f .env ]]; then
-    echo "нет .env" >&2
+    echo "no .env" >&2
     exit 1
 fi
 
@@ -16,13 +16,13 @@ set -a
 source .env
 set +a
 
-WAN_IP="${WAN_IP:?задай WAN_IP в .env}"
-PUBLIC_HOST="${PUBLIC_HOST:?задай PUBLIC_HOST в .env}"
+WAN_IP="${WAN_IP:?set WAN_IP in .env}"
+PUBLIC_HOST="${PUBLIC_HOST:?set PUBLIC_HOST in .env}"
 PUBLIC_NAME="${PUBLIC_HOST%%:*}"
 
 PROXY_IP="${SANTORR_PROXY_IP:-}"
 if [[ -n "$PROXY_IP" && ! "$PROXY_IP" =~ ^[0-9a-fA-F.:]+$ ]]; then
-    echo "SANTORR_PROXY_IP должен быть IP-адресом: $PROXY_IP" >&2
+    echo "SANTORR_PROXY_IP must be an IP address: $PROXY_IP" >&2
     exit 1
 fi
 if [[ -n "$PROXY_IP" ]]; then
@@ -33,7 +33,7 @@ fi
 
 HTTPS_HOST="${HTTPS_REDIRECT_HOST:-}"
 if [[ -n "$HTTPS_HOST" && ! "$HTTPS_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then
-    echo "HTTPS_REDIRECT_HOST должен быть именем хоста: $HTTPS_HOST" >&2
+    echo "HTTPS_REDIRECT_HOST must be a host name: $HTTPS_HOST" >&2
     exit 1
 fi
 if [[ -n "$HTTPS_HOST" ]]; then
@@ -45,7 +45,7 @@ fi
 deny_rules=""
 for ip in ${DENY_IPS:-}; do
     if [[ ! "$ip" =~ ^[0-9a-fA-F.:/]+$ ]]; then
-        echo "DENY_IPS: не похоже на адрес: $ip" >&2
+        echo "DENY_IPS: does not look like an address: $ip" >&2
         exit 1
     fi
     deny_rules+="deny ${ip}; "
@@ -59,7 +59,7 @@ fi
 JACKETT_KEY="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("APIKey") or "")' \
     data/jackett/Jackett/ServerConfig.json 2>/dev/null || true)"
 if [[ -n "$JACKETT_KEY" && ! "$JACKETT_KEY" =~ ^[A-Za-z0-9]+$ ]]; then
-    echo "странный APIKey Jackett, /j18 не включаю" >&2
+    echo "odd Jackett APIKey, not enabling /j18" >&2
     JACKETT_KEY=""
 fi
 if [[ -n "$JACKETT_KEY" ]]; then
@@ -77,4 +77,4 @@ sed \
     "${adult_rule[@]}" \
     "$ROOT/contrib/nginx-santorr.conf" >"$DEST"
 
-echo "nginx: ${WAN_IP}:8880 server_name ${PUBLIC_NAME} ${WAN_IP} -> ${DEST}${PROXY_IP:+, адрес клиента от прокси ${PROXY_IP}}"
+echo "nginx: ${WAN_IP}:8880 server_name ${PUBLIC_NAME} ${WAN_IP} -> ${DEST}${PROXY_IP:+, client address from proxy ${PROXY_IP}}"

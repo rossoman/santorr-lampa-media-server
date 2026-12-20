@@ -1,33 +1,56 @@
-# San Torr
+<div align="center">
 
-**San Torr (santorr)** — свой медиасервер для [Lampa](https://github.com/yumata/lampa): плагин для Lampa и серверная часть к нему в одном Docker Compose.
+# 🎬 San Torr
 
-- **Плагин `tmdb.js`** ставится в Lampa одной ссылкой и сам настраивает парсер, TorrServer и постеры.
-- **Сервер**: TorrServer + JacRed + Jackett + TMDB-прокси + Telegram-бот.
+### Self-hosted media server for Lampa — a plugin plus TorrServer, JacRed, Jackett and a Telegram bot behind one port
 
-Замена арендованному TorrServer: поиск идёт по своей базе раздач, постеры — через свой nginx, наружу открыт один порт.
+**English** · [Русский](README.ru.md)
 
-Смотреть можно с Mac (Lampa + IINA) и с Android TV (Shield + Just Player). VPN и Tailscale не нужны.
+[![License: MIT](https://img.shields.io/github/license/rossoman/santorr-lampa-media-server?style=flat-square)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/rossoman/santorr-lampa-media-server?style=flat-square)](https://github.com/rossoman/santorr-lampa-media-server/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/rossoman/santorr-lampa-media-server?style=flat-square)](https://github.com/rossoman/santorr-lampa-media-server/commits/main)
+<br>
+![Lampa](https://img.shields.io/badge/Lampa-plugin-e0a100?style=flat-square)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-bot-26A5E4?style=flat-square&logo=telegram&logoColor=white)
+![Platforms](https://img.shields.io/badge/Mac%20%7C%20Android%20TV-lightgrey?style=flat-square)
 
-## Что внутри
+[**🚀 Quick start**](#start) ·
+[**📺 Lampa**](#lampa) ·
+[**🔒 Security**](#security) ·
+[**❓ FAQ**](#faq) ·
+[**💖 Donate**](#donate)
 
-| Сервис | Где слушает | Снаружи |
-|---|---|---|
-| Витрина nginx (на хосте) | — | `:8880`, только с Host из `PUBLIC_HOST` или IP сервера |
-| TorrServer | `127.0.0.1:8090` | закрыт; пиры BitTorrent на `:6881` открыты |
-| JacRed | `127.0.0.1:9118` | закрыт, доступен как `/j` на витрине |
-| Jackett + FlareSolverr | `127.0.0.1:9117`, `:8191` | закрыты |
-| TMDB-прокси и плагин `tmdb.js` | `127.0.0.1:8888` | закрыт, доступен через витрину |
-| Бот | `127.0.0.1:8091` | закрыт, доступен как `/santorr-bot/` |
+</div>
 
-- **Плагин `tmdb.js`** ставится в Lampa одной ссылкой и сам прописывает парсер, TorrServer и источник постеров — с того же адреса, откуда загружен.
-- **JacRed** раз в час подтягивает свежие раздачи с трекеров (`scripts/refresh-jacred.sh`), раз в сутки обновляются куки закрытых трекеров.
-- **TorrServer** держит кэш 4 ГБ RAM на раздачу (контейнер до 20 ГБ), прелоад 1%, до 400 пиров. Цифры задаются в `scripts/apply-torrserver-settings.sh` и `docker-compose.yml` — подгоните под свою память.
-- **Бот** в Telegram пускает новые устройства, показывает, что сейчас смотрят, и сообщает о новых сериях.
+---
 
-## Установка
+You use [Lampa](https://github.com/yumata/lampa) and rent a TorrServer — or run your own and watch strangers
+find it. **San Torr** (`santorr`) is a ready Docker Compose stack for your own server: a Lampa plugin and
+everything it needs on the server side. Add one plugin link in Lampa and it configures the rest.
 
-Нужен сервер с белым IP, Docker, nginx, python3 и curl.
+| | |
+|---|---|
+| 🔌 **Lampa plugin `tmdb.js`** | one link; sets up the parser, TorrServer and posters from the address it was loaded from |
+| ⚡ **TorrServer** | streaming with a 4 GB RAM cache per torrent, 1% preload, up to 400 peers |
+| 🔎 **JacRed + Jackett** | search over your own torrent database, refreshed from trackers every hour |
+| 🖼️ **TMDB proxy** | metadata and posters through your own nginx with a cache |
+| 🤖 **Telegram bot** | approves new devices, shows what is playing, reports new episodes |
+| 🚪 **One open port** | only `:8880` faces the internet; TorrServer is closed to devices the bot has not approved |
+| 🌍 **Relay for blocked networks** | optional nginx relay on a second server when the main one is unreachable |
+
+> [!IMPORTANT]
+> San Torr is glue around other people's open-source software for a **personal** media server.
+> It contains and distributes no content. What you search for and watch, and whether that is legal
+> where you live, is your responsibility.
+
+<a id="start"></a>
+
+## 🚀 Quick start
+
+You need a server with a public IP, Docker, nginx, python3 and curl.
+
+**1. Clone and configure**
 
 ```bash
 git clone https://github.com/rossoman/santorr-lampa-media-server.git /opt/santorr
@@ -35,14 +58,16 @@ cd /opt/santorr
 cp .env.example .env
 ```
 
-В `.env` заполнить:
+Fill in `.env`:
 
-- `TMDB_API_KEY` — [ключ TMDB](https://www.themoviedb.org/settings/api);
-- `PUBLIC_HOST` — имя или IP сервера с портом, например `media.example.com:8880`;
-- `WAN_IP` — белый IP сервера;
-- `TELEGRAM_BOT_TOKEN` — токен бота от @BotFather.
+| Variable | What it is |
+|---|---|
+| `TMDB_API_KEY` | your [TMDB API key](https://www.themoviedb.org/settings/api) |
+| `PUBLIC_HOST` | server name or IP with the port, e.g. `media.example.com:8880` |
+| `WAN_IP` | the server's public IP |
+| `TELEGRAM_BOT_TOKEN` | bot token from @BotFather |
 
-Затем от root:
+**2. Start** (as root)
 
 ```bash
 chmod +x scripts/*.sh
@@ -50,7 +75,21 @@ chmod +x scripts/*.sh
 ./scripts/up.sh
 ```
 
-`up.sh` поднимает контейнеры, генерирует `BOT_API_TOKEN`, собирает плагин и ставит cron. После перезагрузки сервера — снова `./scripts/up.sh` или systemd:
+`up.sh` starts the containers, generates `BOT_API_TOKEN`, builds the plugin and installs cron jobs.
+Check: `http://<PUBLIC_HOST>/tmdb.js` must return the plugin.
+
+**3. Firewall** — open `8880/tcp` (public front) and `6881/tcp`, `6881/udp` (BitTorrent).
+Do **not** publish 8090, 9117, 9118, 8888 or 8091.
+
+**4. Jackett** — open `http://127.0.0.1:9117` on the server (for example through `ssh -L`) and add the
+trackers that pass Test: public ones such as RuTor, The Pirate Bay, YTS, EZTV, Nyaa, 1337x (FlareSolverr is
+already wired in), private ones (RuTracker, Kinozal, NNM-Club) with your own logins or cookies.
+Then run `./scripts/apply-torrserver-settings.sh` once more so TorrServer picks up the Jackett key.
+
+**5. Bot** — add the bot to a group and send `/start`: the chat binds itself. The bot listens only to that
+chat and to private messages from its members. Commands are in `/help`.
+
+To start after a reboot, run `./scripts/up.sh` again or use systemd:
 
 ```bash
 cp contrib/santorr.service /etc/systemd/system/
@@ -58,71 +97,160 @@ systemctl daemon-reload
 systemctl enable --now santorr
 ```
 
-Юнит и cron рассчитаны на каталог `/opt/santorr`; при другом пути поправьте `contrib/santorr.service` и `contrib/cron.d-santorr-jacred`.
+The unit and cron file assume `/opt/santorr`; for another path edit `contrib/santorr.service` and
+`contrib/cron.d-santorr-jacred`.
 
-### Firewall
+> [!NOTE]
+> The bot and the plugin speak Russian for now. Code comments, script messages and this page are in English.
 
-Открыть `6881/tcp`, `6881/udp` (BitTorrent) и `8880/tcp` (витрина). Порты 8090, 9117, 9118, 8888, 8091 наружу **не** публиковать.
+<a id="lampa"></a>
 
-Проверка: `http://<PUBLIC_HOST>/tmdb.js` должен отдать плагин.
+## 📺 Lampa
 
-### Jackett
+1. Torrent player: **IINA** on Mac, **Just Player** on Android TV (Shield).
+2. Extensions → add plugin `http://<PUBLIC_HOST>/tmdb.js`.
+3. The bot asks in Telegram whether to let the new device in — press the allow button.
+4. Search → card → torrents → play.
 
-Интерфейс после старта — `http://127.0.0.1:9117` на сервере (например, через `ssh -L`). Добавить публичные трекеры, которые проходят Test: RuTor, The Pirate Bay, YTS, EZTV, Nyaa, 1337x (FlareSolverr уже прописан) и другие.
+The 18+ mode is switched on in the plugin settings, separately on each device. It needs trackers
+tagged `adult` in Jackett.
 
-Закрытые трекеры (RuTracker, Kinozal, NNM-Club) — со своими логинами или куками в интерфейсе.
+## 🧩 What runs where
 
-После этого ещё раз `./scripts/apply-torrserver-settings.sh`, чтобы TorrServer подхватил ключ Jackett.
+| Service | Listens on | From outside |
+|---|---|---|
+| Public front (host nginx) | — | `:8880`, only with the Host from `PUBLIC_HOST` or the server IP |
+| TorrServer | `127.0.0.1:8090` | closed; BitTorrent peers on `:6881` are open |
+| JacRed | `127.0.0.1:9118` | closed, served as `/j` on the public front |
+| Jackett + FlareSolverr | `127.0.0.1:9117`, `:8191` | closed |
+| TMDB proxy and `tmdb.js` | `127.0.0.1:8888` | closed, served through the public front |
+| Bot | `127.0.0.1:8091` | closed, served as `/santorr-bot/` |
 
-### Бот
+Cache size and limits live in `scripts/apply-torrserver-settings.sh` and `docker-compose.yml` —
+the defaults assume a server with 20+ GB of RAM, so adjust them to yours.
 
-Добавить бота в группу и написать `/start` — чат привяжется сам (`TELEGRAM_CHAT_ID`). Бот слушает только привязанный чат и личку его участников. Команды — в `/help`.
+<a id="security"></a>
 
-## Lampa
+## 🔒 How TorrServer is closed
 
-1. Плеер для торрентов: **IINA** на Mac, **Just Player** на Shield.
-2. Расширения → добавить плагин `http://<PUBLIC_HOST>/tmdb.js`.
-3. Бот спросит в Telegram, пускать ли новое устройство, — нажать «пустить».
-4. Поиск → карточка → торренты → старт.
+TorrServer serves `/stream/` without a password: whoever knows the address and a torrent hash watches at
+your expense, and such servers are scanned all the time. Here:
 
-Режим 18+ включается в настройках плагина отдельно на каждом устройстве. Для него нужны трекеры с тегом `adult` в Jackett.
+- the public front answers only on `:8880` with the right Host, everyone else gets 404; internal ports
+  listen on `127.0.0.1`;
+- nginx lets a request through to TorrServer only from an IP where a trusted device has polled the bot
+  from the plugin within the last 7 days (`auth_request` → bot `/ts-allow`);
+- the plugin token sits in the public `tmdb.js`, so it is not enough on its own: a new device is admitted
+  only after you press the allow button in Telegram; `/devices` lists and revokes them;
+- someone else's Lampa with your address typed in by hand gets 403;
+- from outside `/settings` is read-only and `/shutdown` is closed;
+- if the bot is down, TorrServer is unreachable from outside too — on purpose.
 
-## Как закрыт TorrServer
+Individual addresses can be shut out completely with `DENY_IPS` in `.env`.
 
-У TorrServer `/stream/` без пароля: кто знает адрес и хеш раздачи, тот смотрит за ваш счёт. Арендованные и самодельные серверы постоянно сканируют. Здесь:
+## 🌍 If the server is unreachable from your network
 
-- витрина отвечает только на `:8880` с нужным Host, остальным — 404; внутренние порты слушают `127.0.0.1`;
-- к TorrServer nginx пускает только IP, с которых доверенное устройство за последние 7 дней опрашивало бота из плагина (`auth_request` → бот `/ts-allow`);
-- токен плагина лежит в открытом `tmdb.js`, поэтому одного его мало: новое устройство бот пускает после кнопки «пустить» в Telegram, список и отзыв — `/devices`;
-- чужая Lampa с вписанным руками адресом получает 403;
-- снаружи `/settings` только на чтение, `/shutdown` закрыт;
-- лежит бот — TorrServer снаружи тоже недоступен, это осознанно.
+Some ISPs do not open a foreign server at all, while through a VPN it works at once. For such devices
+there is a relay for a second server: `contrib/nginx-santorr-proxy.conf`, port 8880.
 
-Отдельные адреса можно закрыть совсем: `DENY_IPS` в `.env`.
+1. On the relay: put your addresses into the config, place it in `sites-available`, enable it, open port 8880.
+2. On the main server: set `SANTORR_PROXY_IP=<relay address>` in `.env` and run
+   `./scripts/render-public-nginx.sh` — nginx will take the real client address from `X-Real-IP`, but only
+   from the relay. Without this the bot would see the relay instead of the device.
+3. In Lampa on the device: plugin `http://<relay address>:8880/tmdb.js`.
 
-## Если сервер недоступен из сети устройства
+Other devices keep going direct. Video passes through the relay; BitTorrent peers see only the main server.
 
-У части провайдеров адрес зарубежного сервера не открывается вовсе, а через VPN — сразу. Для таких устройств есть прокси на втором сервере: `contrib/nginx-santorr-proxy.conf`, порт 8880.
+<a id="faq"></a>
 
-1. На прокси: подставить в конфиг адреса, положить в `sites-available`, включить, открыть порт 8880.
-2. На основном сервере: `SANTORR_PROXY_IP=<адрес прокси>` в `.env` и `./scripts/render-public-nginx.sh` — nginx начнёт брать настоящий адрес клиента из `X-Real-IP`, но только от прокси. Без этого бот видел бы адрес прокси вместо адреса устройства.
-3. В Lampa на устройстве: плагин `http://<адрес прокси>:8880/tmdb.js`.
+## ❓ FAQ
 
-Остальные устройства ходят напрямую. Видео через прокси идёт транзитом, пиры BitTorrent видят только основной сервер.
+<details>
+<summary><b>Do I need a VPN or Tailscale on the TV?</b></summary>
 
-## Соседний сайт на том же сервере
+No. Everything goes through `:8880` on the server's public address; access is controlled by the bot.
+</details>
 
-Витрина занимает только `:8880` и не трогает 80/443. Если имя витрины по DNS попадает на сервер, где на 443 уже живёт другой сайт, задайте `HTTPS_REDIRECT_HOST=<имя того сайта>` — `https://<имя витрины>` уйдёт на него редиректом с его же сертификатом Let's Encrypt.
+<details>
+<summary><b>Another site already lives on this server</b></summary>
 
-## Замеры
+The public front takes only `:8880` and does not touch 80/443. If the public front's name resolves to a
+server where another site already owns 443, set `HTTPS_REDIRECT_HOST=<that site>` — `https://<your name>`
+will redirect to it with its own Let's Encrypt certificate.
+</details>
 
-- `scripts/bench-search.py` — скорость индексаторов Jackett и добавления раздачи, запускать на сервере.
-- `scripts/bench-vs-rented.py`, `scripts/bench-watchlist.py` — сравнение с арендованным TorrServer с клиента: `SANTORR_BASE=http://<сервер>:8880 RENTED_BASE=http://<арендованный сервер>:8880 python3 scripts/bench-vs-rented.py`.
+<details>
+<summary><b>Can I use it without the Telegram bot?</b></summary>
 
-## Ответственность
+No: the bot is what lets devices through to TorrServer. Without it nginx answers 500 on purpose.
+</details>
 
-Проект — обвязка вокруг чужих открытых программ для личного медиасервера. Он не содержит и не раздаёт контент. За то, что вы ищете и смотрите, и за соблюдение законов своей страны отвечаете вы.
+<details>
+<summary><b>A Samsung (Tizen) TV gets 403</b></summary>
 
-## Лицензия
+The nginx config blocks Tizen user agents — that is how a stranger's TV was using the server.
+If you have a Tizen TV of your own, remove that line from the `map` in `contrib/nginx-santorr.conf`.
+</details>
+
+<details>
+<summary><b>How do I compare it with a rented TorrServer?</b></summary>
+
+`scripts/bench-vs-rented.py` and `scripts/bench-watchlist.py` time search, metadata and streaming on both
+from your client:
+
+```bash
+SANTORR_BASE=http://<server>:8880 RENTED_BASE=http://<rented server>:8880 python3 scripts/bench-vs-rented.py
+```
+
+`scripts/bench-search.py` times Jackett indexers and is run on the server.
+</details>
+
+## 📚 Links
+
+- [Lampa](https://github.com/yumata/lampa) · [TorrServer](https://github.com/YouROK/TorrServer) ·
+  [Jackett](https://github.com/Jackett/Jackett) · [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr)
+- [TMDB API](https://developer.themoviedb.org/docs)
+- Found a bug or have an idea? [Open an issue](https://github.com/rossoman/santorr-lampa-media-server/issues)
+
+<a id="donate"></a>
+
+## 💖 Donate
+
+<div align="center">
+
+**San Torr replaced your rented server? A small tip keeps the project alive.** 🙏
+
+<table>
+  <tr>
+    <th>₿ Bitcoin</th>
+    <th>Ξ Ethereum & EVM</th>
+    <th>₮ USDT · Tron</th>
+  </tr>
+  <tr>
+    <td align="center"><img src=".github/assets/qr-btc.svg" width="160" alt="Bitcoin QR"></td>
+    <td align="center"><img src=".github/assets/qr-evm.svg" width="160" alt="Ethereum QR"></td>
+    <td align="center"><img src=".github/assets/qr-tron.svg" width="160" alt="Tron QR"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>BTC</sub></td>
+    <td align="center"><sub>ETH · USDT · USDC<br>ERC-20 · BEP-20 · Polygon · Arbitrum · Base</sub></td>
+    <td align="center"><sub>USDT TRC-20 · TRX</sub></td>
+  </tr>
+</table>
+
+</div>
+
+```text
+BTC          bc1qvlc3kjnrg760qzgsjqxzn23gerrararlq0gtxr
+ETH / EVM    0x52ef63516b3a899b1de9ff2d8a01471fbbaf5fc7
+USDT TRC-20  TM7LEeLqwnxTh6JjAsSq9Vud16Zbh2geXH
+```
+
+> [!WARNING]
+> Check the network before sending: **TRC-20 only to the `T…` address**, EVM tokens only to the `0x…` address.
+
+⭐ Can't donate? **Star the repo** — it helps other people find San Torr.
+
+## 📄 License
 
 [MIT](LICENSE)

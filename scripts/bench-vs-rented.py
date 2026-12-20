@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Одинаковый замер нашего стека и арендованного TorrServer: поиск, метаданные, поток.
+"""Identical benchmark of our stack and a rented TorrServer: search, metadata, stream.
 
-Запускать с клиента (Mac), чтобы в цифры входила та же сеть, что у Lampa.
-Магнит берётся один и тот же, раздача перед замером снимается с обоих серверов,
-чтобы ни у кого не было тёплого кэша.
+Run it from a client (Mac) so the numbers include the same network Lampa uses.
+The same magnet is used for both, and the torrent is removed from both servers before
+the measurement so that neither has a warm cache.
 """
 from __future__ import annotations
 
@@ -14,15 +14,15 @@ import time
 import urllib.parse
 import urllib.request
 
-# SANTORR_BASE=http://<адрес сервера>:8880  SANTORR_HOST=<имя витрины, если ходим по IP>
-# RENTED_BASE=http://<арендованный сервер>:8880
+# SANTORR_BASE=http://<server address>:8880  SANTORR_HOST=<public front name, if we connect by IP>
+# RENTED_BASE=http://<rented server>:8880
 if not os.environ.get("SANTORR_BASE") or not os.environ.get("RENTED_BASE"):
-    sys.exit("задай SANTORR_BASE и RENTED_BASE (и SANTORR_HOST, если SANTORR_BASE — это IP)")
-OURS = {"name": "наш", "base": os.environ["SANTORR_BASE"].rstrip("/"), "host": os.environ.get("SANTORR_HOST") or None}
-THEIRS = {"name": "аренда", "base": os.environ["RENTED_BASE"].rstrip("/"), "host": None}
+    sys.exit("set SANTORR_BASE and RENTED_BASE (and SANTORR_HOST if SANTORR_BASE is an IP)")
+OURS = {"name": "ours", "base": os.environ["SANTORR_BASE"].rstrip("/"), "host": os.environ.get("SANTORR_HOST") or None}
+THEIRS = {"name": "rented", "base": os.environ["RENTED_BASE"].rstrip("/"), "host": None}
 
-QUERY = "Белый снег"
-YEAR = "2021"
+QUERY = "Одиссея"
+YEAR = "2026"
 METADATA_DEADLINE = 120
 STREAM_BYTES = 40 * 1024 * 1024
 
@@ -62,7 +62,7 @@ def ts_get(srv, h):
 
 
 def metadata_time(srv, magnet, h, title):
-    # холодный старт: снимаем раздачу, если она уже лежит в базе
+    # cold start: remove the torrent if it is already in the database
     try:
         req(srv, "/torrents", {"action": "rem", "hash": h}, timeout=15, raw=True)
     except Exception:
@@ -90,7 +90,7 @@ def metadata_time(srv, magnet, h, title):
         if j.get("file_stats"):
             return (time.perf_counter() - t0, peers_seen), None
         time.sleep(1)
-    return None, "не отдал метаданные за %ds" % METADATA_DEADLINE
+    return None, "no metadata within %ds" % METADATA_DEADLINE
 
 
 def stream_speed(srv, h, path):
@@ -138,16 +138,16 @@ def settings(srv):
 
 
 def main():
-    # один и тот же магнит для обоих — берём из нашего JacRed
+    # the same magnet for both — taken from our JacRed
     ms, rows, err = search(OURS)
     if err or not rows:
-        print("не смог получить магнит из нашего JacRed:", err)
+        print("could not get a magnet from our JacRed:", err)
         return
     top = rows[0]
     magnet = top.get("MagnetUri")
     h = magnet.split("btih:")[1][:40].lower()
-    print("раздача для замера:", (top.get("Title") or "")[:60])
-    print("hash:", h, "| размер: %.2f ГБ | сидов по трекеру: %s" % (
+    print("torrent for the benchmark:", (top.get("Title") or "")[:60])
+    print("hash:", h, "| size: %.2f GB | seeders per tracker: %s" % (
         (top.get("Size") or 0) / 1024 ** 3, top.get("Seeders")))
     print()
 
@@ -155,23 +155,23 @@ def main():
     for srv in (OURS, THEIRS):
         n = srv["name"]
         print("=" * 46, n)
-        print("настройки:", settings(srv))
+        print("settings:", settings(srv))
 
         ms, rows, err = search(srv)
         if err:
-            print("поиск: ОШИБКА", err)
+            print("search: ERROR", err)
             results[n] = {"search": None}
         else:
-            print("поиск: %.0f мс, результатов %d" % (ms, len(rows)))
+            print("search: %.0f ms, %d results" % (ms, len(rows)))
             results[n] = {"search": ms, "found": len(rows)}
 
         md, err = metadata_time(srv, magnet, h, top.get("Title") or "bench")
         if err:
-            print("метаданные: ОШИБКА —", err)
+            print("metadata: ERROR —", err)
             results[n]["meta"] = None
         else:
             secs, peers = md
-            print("метаданные: %.1f с (пиков пиров: %d)" % (secs, peers))
+            print("metadata: %.1f s (peak peers: %d)" % (secs, peers))
             results[n]["meta"] = secs
 
         try:
@@ -182,11 +182,11 @@ def main():
         if fpath:
             sp, err = stream_speed(srv, h, fpath)
             if err:
-                print("поток: ОШИБКА", err)
+                print("stream: ERROR", err)
                 results[n]["speed"] = None
             else:
                 mbs, got, dt = sp
-                print("поток: %.2f МБ/с (%.0f МБ за %.1f с)" % (mbs, got, dt))
+                print("stream: %.2f MB/s (%.0f MB in %.1f s)" % (mbs, got, dt))
                 results[n]["speed"] = mbs
         else:
             results[n]["speed"] = None
@@ -195,15 +195,15 @@ def main():
         print()
 
     print("=" * 60)
-    print("%-22s %-14s %-14s" % ("", "наш", "аренда"))
-    o, t = results.get("наш", {}), results.get("аренда", {})
+    print("%-22s %-14s %-14s" % ("", "ours", "rented"))
+    o, t = results.get("ours", {}), results.get("rented", {})
 
     def fmt(v, unit, digits=1):
         return "—" if v is None else ("%.*f %s" % (digits, v, unit))
 
-    print("%-22s %-14s %-14s" % ("поиск", fmt(o.get("search"), "мс", 0), fmt(t.get("search"), "мс", 0)))
-    print("%-22s %-14s %-14s" % ("метаданные", fmt(o.get("meta"), "с"), fmt(t.get("meta"), "с")))
-    print("%-22s %-14s %-14s" % ("поток", fmt(o.get("speed"), "МБ/с", 2), fmt(t.get("speed"), "МБ/с", 2)))
+    print("%-22s %-14s %-14s" % ("search", fmt(o.get("search"), "ms", 0), fmt(t.get("search"), "ms", 0)))
+    print("%-22s %-14s %-14s" % ("metadata", fmt(o.get("meta"), "s"), fmt(t.get("meta"), "s")))
+    print("%-22s %-14s %-14s" % ("stream", fmt(o.get("speed"), "MB/s", 2), fmt(t.get("speed"), "MB/s", 2)))
 
 
 if __name__ == "__main__":

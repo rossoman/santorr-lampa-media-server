@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Jackett перелогинивает закрытые трекеры, куки копируются в JacRed.
-# Поиск в Lampa остаётся FileDB — Jackett только держит сессии живыми.
+# Jackett re-logs in to the private trackers, the cookies are copied into JacRed.
+# Search in Lampa stays on FileDB — Jackett only keeps the sessions alive.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,13 +15,13 @@ fi
 
 cfg='data/jackett/Jackett/ServerConfig.json'
 if [[ ! -f "$cfg" ]]; then
-    echo "нет $cfg — Jackett ещё не поднимали" >&2
+    echo "no $cfg — Jackett has not been started yet" >&2
     exit 0
 fi
 
 API="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("APIKey",""))' "$cfg")"
 if [[ -z "$API" ]]; then
-    echo "пустой Jackett API key" >&2
+    echo "empty Jackett API key" >&2
     exit 1
 fi
 
@@ -62,9 +62,9 @@ else
 fi
 
 if [[ "$before" == "$after" ]]; then
-    echo "куки JacRed без изменений"
+    echo "JacRed cookies unchanged"
     exit 0
 fi
 
 docker restart santorr-jacred >/dev/null
-echo "куки обновлены, JacRed перезапущен"
+echo "cookies updated, JacRed restarted"

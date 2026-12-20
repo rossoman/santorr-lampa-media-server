@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Повесить витрину :8880 в nginx хоста (sites-available + sites-enabled).
+# Hook the public front :8880 into the host's nginx (sites-available + sites-enabled).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 if [[ ! -f .env ]]; then
-    echo "нет .env" >&2
+    echo "no .env" >&2
     exit 1
 fi
 
@@ -16,7 +16,7 @@ source .env
 set +a
 
 if [[ "$(id -u)" -ne 0 ]]; then
-    echo "нужен root" >&2
+    echo "root required" >&2
     exit 1
 fi
 

@@ -14,7 +14,7 @@ if [[ -z "${TMDB_PUBLIC_HOST:-}" ]]; then
 fi
 
 if [[ -z "${TMDB_API_KEY:-}" ]]; then
-    echo "предупреждение: TMDB_API_KEY пустой — постеры в веб-UI TorrServer будут хуже" >&2
+    echo "warning: TMDB_API_KEY is empty — posters in the TorrServer web UI will be worse" >&2
 fi
 
 BASE="http://127.0.0.1:${TS_PORT:-8090}"
@@ -29,11 +29,11 @@ payload="$(
 sets=json.loads(sys.stdin.read())
 if "CacheSize" not in sets and isinstance(sets, dict) and "sets" in sets:
     sets=sets["sets"]
-# Кэш выделяется на каждую раздачу, а контейнер ограничен 20 ГБ:
-# 4 ГБ держат четыре одновременных потока, 16 ГБ убивали второй.
+# The cache is allocated per torrent, and the container is limited to 20 GB:
+# 4 GB sustains four simultaneous streams, 16 GB killed the second one.
 sets["CacheSize"]=4294967296
-# Прелоад в процентах от кэша: 1% = 41 МБ, около 10 секунд ожидания
-# перед стартом вместо 20 при 2%. Для 1.5-Мбитных рипов это 3 минуты запаса.
+# Preload as a percentage of the cache: 1% = 41 MB, about 10 seconds of waiting
+# before playback starts instead of 20 at 2%. For 1.5 Mbit rips that is 3 minutes of buffer.
 sets["PreloadCache"]=1
 sets["ReaderReadAHead"]=95
 sets["UseDisk"]=False
@@ -63,6 +63,6 @@ print(json.dumps({"action":"set","sets":sets}))
 ' <<<"$raw"
 )"
 
-curl -fsS --max-time 15 -H 'Content-Type: application/json' -d "$payload" "${BASE}/settings" >/dev/null || echo "settings API не ответил — всё равно перезапуск"
+curl -fsS --max-time 15 -H 'Content-Type: application/json' -d "$payload" "${BASE}/settings" >/dev/null || echo "settings API did not respond — restarting anyway"
 docker restart santorr-torrserver >/dev/null
-echo "настройки TorrServer записаны, кэш 4G на раздачу, прелоад 1%, таймаут 10 мин, TMDB через ${TMDB_PUBLIC_HOST}"
+echo "TorrServer settings written, cache 4G per torrent, preload 1%, timeout 10 min, TMDB via ${TMDB_PUBLIC_HOST}"

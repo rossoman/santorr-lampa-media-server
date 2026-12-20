@@ -63,7 +63,7 @@ services:
       - tmdb-cache:/var/cache/nginx/tmdb
     ports:
       - 127.0.0.1:${TMDB_PORT:-8888}:80
-    # 64m упирались в потолок: в лимит входит и файловый кэш постеров
+    # 64m kept hitting the ceiling: the limit also counts the poster file cache
     mem_limit: 256m
 
   bot:

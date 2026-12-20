@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 if [[ ! -f .env ]]; then
-    echo "нет .env — скопируй .env.example и заполни TMDB_API_KEY" >&2
+    echo "no .env — copy .env.example and fill in TMDB_API_KEY" >&2
     exit 1
 fi
 
@@ -15,11 +15,11 @@ source .env
 set +a
 
 if [[ -z "${TMDB_API_KEY:-}" ]]; then
-    echo "задай TMDB_API_KEY в .env" >&2
+    echo "set TMDB_API_KEY in .env" >&2
     exit 1
 fi
 
-PUBLIC_HOST="${PUBLIC_HOST:?задай PUBLIC_HOST в .env, например media.example.com:8880}"
+PUBLIC_HOST="${PUBLIC_HOST:?set PUBLIC_HOST in .env, e.g. media.example.com:8880}"
 export PUBLIC_HOST
 TMDB_PUBLIC_HOST="$PUBLIC_HOST"
 export TMDB_PUBLIC_HOST
@@ -48,7 +48,7 @@ p.write_text("\n".join(out) + "\n")
     # shellcheck disable=SC1091
     source .env
     set +a
-    echo "сгенерировал BOT_API_TOKEN"
+    echo "generated BOT_API_TOKEN"
 fi
 
 umask 077
@@ -63,7 +63,7 @@ chmod 640 data/jacred/config/init.yaml || true
 
 docker compose up -d
 
-echo "ждём TorrServer на 127.0.0.1:${TS_PORT:-8090}"
+echo "waiting for TorrServer on 127.0.0.1:${TS_PORT:-8090}"
 for _ in $(seq 1 60); do
     if curl -fsS "http://127.0.0.1:${TS_PORT:-8090}/echo" >/dev/null 2>&1; then
         break
@@ -71,7 +71,7 @@ for _ in $(seq 1 60); do
     sleep 2
 done
 
-echo "ждём JacRed на 127.0.0.1:${JACRED_PORT:-9118}"
+echo "waiting for JacRed on 127.0.0.1:${JACRED_PORT:-9118}"
 for _ in $(seq 1 180); do
     if curl -fsS "http://127.0.0.1:${JACRED_PORT:-9118}/health" >/dev/null 2>&1; then
         break
@@ -79,7 +79,7 @@ for _ in $(seq 1 180); do
     sleep 2
 done
 
-echo "ждём Jackett на 127.0.0.1:${JACKETT_PORT:-9117}"
+echo "waiting for Jackett on 127.0.0.1:${JACKETT_PORT:-9117}"
 for _ in $(seq 1 60); do
     if curl -fsS "http://127.0.0.1:${JACKETT_PORT:-9117}/" >/dev/null 2>&1; then
         break
@@ -107,14 +107,14 @@ fi
 
 cat <<EOF
 
-santorr поднят без Tailscale:
+santorr is up without Tailscale:
 
-  плагин     http://${PUBLIC_HOST}/tmdb.js
+  plugin     http://${PUBLIC_HOST}/tmdb.js
   JacRed     http://${PUBLIC_HOST}/j
   TorrServer http://${PUBLIC_HOST}
 
-с белого IP ${WAN_IP:-?} только :8880 + Host ${PUBLIC_HOST%%:*} или ${WAN_IP:-?}.
-пир BT ${BT_PORT:-6881} на WAN — это нормально.
+from the public IP ${WAN_IP:-?} only :8880 + Host ${PUBLIC_HOST%%:*} or ${WAN_IP:-?}.
+BT peer port ${BT_PORT:-6881} on WAN is expected.
 
-Mac / Lampa: плеер IINA, плагин http://${PUBLIC_HOST}/tmdb.js
+Mac / Lampa: player IINA, plugin http://${PUBLIC_HOST}/tmdb.js
 EOF

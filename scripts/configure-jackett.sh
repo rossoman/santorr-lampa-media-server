@@ -12,14 +12,14 @@ if [[ -f .env ]]; then
 fi
 
 cfg='data/jackett/Jackett/ServerConfig.json'
-echo "ждём Jackett ${cfg}"
+echo "waiting for Jackett ${cfg}"
 for _ in $(seq 1 60); do
     [[ -f "$cfg" ]] && break
     sleep 2
 done
 
 if [[ ! -f "$cfg" ]]; then
-    echo "Jackett ещё не создал ServerConfig.json — открой UI один раз и повтори ./scripts/configure-jackett.sh" >&2
+    echo "Jackett has not created ServerConfig.json yet — open the UI once and rerun ./scripts/configure-jackett.sh" >&2
     exit 1
 fi
 
@@ -29,7 +29,7 @@ path = sys.argv[1]
 with open(path, encoding="utf-8") as f:
     data = json.load(f)
 data["FlareSolverrUrl"] = "http://flaresolverr:8191"
-# CF на rutracker/kinozal с 17.09 уже не укладывается в 15 с
+# since 17.09 CF on rutracker/kinozal no longer fits into 15 s
 data["FlareSolverrMaxTimeout"] = 120000
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2)
@@ -40,4 +40,4 @@ PY
 
 docker compose restart jackett
 sleep 5
-echo "в Jackett добавь публичные индексеры (RuTor, TPB, YTS, EZTV, Nyaa, 1337x) и Test"
+echo "in Jackett add the public indexers (RuTor, TPB, YTS, EZTV, Nyaa, 1337x) and run Test"

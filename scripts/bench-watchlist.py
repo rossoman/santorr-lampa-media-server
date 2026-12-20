@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Гоняет реальный список фильмов по нашему стеку и по арендованному TorrServer.
+"""Runs a list of films through our stack and a rented TorrServer.
 
-Список берётся из фактических торрент-поисков в логах nginx, поэтому токен CUB
-не нужен. На каждый фильм берётся верхняя раздача из нашего JacRed и один и тот
-же магнит скармливается обоим серверам с холодного старта.
+The list is the big releases of 2026 (Russian titles, the way Lampa searches
+them). For each film the top torrent from our JacRed is taken and the same
+magnet is fed to both servers from a cold start.
 
-Мерим время до file_stats — именно оно даёт спиннер в Lampa.
+We measure the time until file_stats appears: that is what the spinner in
+Lampa waits for.
 """
 from __future__ import annotations
 
@@ -16,31 +17,31 @@ import time
 import urllib.parse
 import urllib.request
 
-# SANTORR_BASE=http://<адрес сервера>:8880  SANTORR_HOST=<имя витрины, если ходим по IP>
-# RENTED_BASE=http://<арендованный сервер>:8880
+# SANTORR_BASE=http://<server address>:8880  SANTORR_HOST=<public front name, if we connect by IP>
+# RENTED_BASE=http://<rented server>:8880
 if not os.environ.get("SANTORR_BASE") or not os.environ.get("RENTED_BASE"):
-    sys.exit("задай SANTORR_BASE и RENTED_BASE (и SANTORR_HOST, если SANTORR_BASE — это IP)")
-OURS = {"n": "наш", "b": os.environ["SANTORR_BASE"].rstrip("/"), "h": os.environ.get("SANTORR_HOST") or None}
-THEIRS = {"n": "аренда", "b": os.environ["RENTED_BASE"].rstrip("/"), "h": None}
+    sys.exit("set SANTORR_BASE and RENTED_BASE (and SANTORR_HOST if SANTORR_BASE is an IP)")
+OURS = {"n": "ours", "b": os.environ["SANTORR_BASE"].rstrip("/"), "h": os.environ.get("SANTORR_HOST") or None}
+THEIRS = {"n": "rented", "b": os.environ["RENTED_BASE"].rstrip("/"), "h": None}
 
 DEADLINE = 40.0
 
-# title, year, is_serial — как их искала Lampa
+# title, year, is_serial ("1" film, "2" series) — the way Lampa sends them
 TITLES = [
+    ("Мстители: Судный день", "2026", "1"),
     ("Человек-паук: Новый день", "2026", "1"),
-    ("Два капитана", "1977", "2"),
-    ("Человек-паук: Паутина вселенных", "2023", "1"),
-    ("Олдскул", "2025", "2"),
-    ("Большая фарма", "2026", "2"),
-    ("Джентльмены", "2020", "1"),
-    ("Осенние соблазны", "1993", "1"),
-    ("Трудно быть богом", "2026", "2"),
-    ("Призраки", "2021", "2"),
-    ("Источник вечной молодости", "2025", "1"),
-    ("Кавказская пленница!", "2014", "1"),
-    ("Холод", "2026", "2"),
-    ("Мэйдэй", "2026", "1"),
-    ("Белый снег", "2021", "0"),
+    ("Одиссея", "2026", "1"),
+    ("Дюна: Часть третья", "2026", "1"),
+    ("Супер Марио: Галактическое кино", "2026", "1"),
+    ("История игрушек 5", "2026", "1"),
+    ("Мандалорец и Грогу", "2026", "1"),
+    ("Проект «Аве Мария»", "2026", "1"),
+    ("Майкл", "2026", "1"),
+    ("Супергёрл", "2026", "1"),
+    ("Дьявол носит Prada 2", "2026", "1"),
+    ("Миньоны 3", "2026", "1"),
+    ("Голодные игры: Рассвет жатвы", "2026", "1"),
+    ("Мортал Комбат 2", "2026", "1"),
 ]
 
 
@@ -64,10 +65,10 @@ def top_release(title, year, is_serial):
     try:
         data = post(OURS, "/j/api/v2.0/indexers/all/results?" + q, timeout=40)
     except Exception as e:
-        return None, "поиск упал: %s" % str(e)[:40]
+        return None, "search failed: %s" % str(e)[:40]
     rows = [r for r in ((data or {}).get("Results") or []) if r.get("MagnetUri")]
     if not rows:
-        return None, "нет раздач"
+        return None, "no torrents"
     rows.sort(key=lambda r: -(r.get("Seeders") or 0))
     return rows[0], None
 
@@ -128,9 +129,9 @@ def main():
         t_s, t_p, t_e = metadata_secs(THEIRS, mag, h, title)
 
         def f(v):
-            return "—" if v is None else "%.1f с" % v
+            return "—" if v is None else "%.1f s" % v
 
-        print("%-34s сид %-5s %-24s | наш %-8s (пиров %-2s) | аренда %-8s (пиров %-2s)" % (
+        print("%-34s seeds %-5s %-24s | ours %-8s (peers %-2s) | rented %-8s (peers %-2s)" % (
             title[:34], seeds, trackers, f(o_s), o_p, f(t_s), t_p), flush=True)
         rows.append((title, o_s, t_s, o_p, t_p, trackers))
 
@@ -138,22 +139,22 @@ def main():
     print("=" * 72)
     ok_o = [r[1] for r in rows if r[1] is not None]
     ok_t = [r[2] for r in rows if r[2] is not None]
-    print("успели за %.0f с:   наш %d/%d   аренда %d/%d" % (
+    print("done within %.0f s:   ours %d/%d   rented %d/%d" % (
         DEADLINE, len(ok_o), len(rows), len(ok_t), len(rows)))
     if ok_o:
-        print("медиана метаданных наш:    %.1f с" % sorted(ok_o)[len(ok_o) // 2])
+        print("metadata median, ours:   %.1f s" % sorted(ok_o)[len(ok_o) // 2])
     if ok_t:
-        print("медиана метаданных у аренды: %.1f с" % sorted(ok_t)[len(ok_t) // 2])
+        print("metadata median, rented: %.1f s" % sorted(ok_t)[len(ok_t) // 2])
 
     faster_t = [r[0] for r in rows if r[1] is not None and r[2] is not None and r[2] < r[1] - 1]
     faster_o = [r[0] for r in rows if r[1] is not None and r[2] is not None and r[1] < r[2] - 1]
     only_o = [r[0] for r in rows if r[1] is not None and r[2] is None]
     only_t = [r[0] for r in rows if r[2] is not None and r[1] is None]
     print()
-    print("где аренда быстрее больше чем на секунду:", ", ".join(faster_t) or "нигде")
-    print("где мы быстрее больше чем на секунду:    ", ", ".join(faster_o) or "нигде")
-    print("открылось только у нас:                  ", ", ".join(only_o) or "—")
-    print("открылось только у аренды:               ", ", ".join(only_t) or "—")
+    print("where rented is more than a second faster:", ", ".join(faster_t) or "nowhere")
+    print("where ours is more than a second faster:  ", ", ".join(faster_o) or "nowhere")
+    print("opened only on ours:                      ", ", ".join(only_o) or "—")
+    print("opened only on rented:                    ", ", ".join(only_t) or "—")
 
 
 if __name__ == "__main__":

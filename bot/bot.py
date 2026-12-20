@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Telegram-бот santorr: сейчас смотрят, поиск JacRed, пульт в Lampa."""
+"""santorr Telegram bot: now playing, JacRed search, remote control for Lampa."""
 from __future__ import annotations
 
 import datetime
@@ -169,9 +169,9 @@ def esc(s) -> str:
     return html.escape("" if s is None else str(s), quote=False)
 
 
-# Постер приходит и из плагина (/api/now), а бот его скачивает. Раньше
-# принимался любой http-адрес — так бота можно было заставить сходить на
-# 127.0.0.1:8090/shutdown. Теперь только путь картинки TMDB.
+# The poster also arrives from the plugin (/api/now), and the bot downloads it. Previously
+# any http address was accepted — so the bot could be made to call
+# 127.0.0.1:8090/shutdown. Now only a TMDB image path.
 TMDB_IMG_RE = re.compile(
     r"^/?(?:t/p/[A-Za-z0-9_]+/)?[A-Za-z0-9_\-][A-Za-z0-9_.\-]*\.(?:jpg|jpeg|png|webp|svg)$",
     re.I,
@@ -370,7 +370,7 @@ def watch_progress_lines(movie: dict, season, episode, full=None, it=None) -> li
 
 
 def watch_summary() -> list:
-    """Список «Смотрим» цифрами — для внешнего помощника, только чтение."""
+    """The "Watching" list as numbers, for an external assistant; read-only."""
     with LOCK:
         items = list((STATE.get("watchlist") or {}).values())
     out = []
@@ -609,9 +609,9 @@ def bind_chat(cid, title="") -> None:
         log("chat bound %s %s" % (cid, title))
 
 
-# Раньше любая группа, куда добавили бота, перепривязывала chat_id, а команды
-# и кнопки работали из любого чата. Теперь: привязка только пока чата нет,
-# дальше слушаем свой чат и личку его участников.
+# Previously any group the bot was added to re-bound chat_id, and commands
+# and buttons worked from any chat. Now: binding happens only while there is no chat,
+# after that we listen to our own chat and to private messages from its members.
 MEMBER_CACHE: dict = {}
 
 
@@ -684,9 +684,9 @@ def enqueue_play(release: dict, device_id=None) -> bool:
 
 
 def open_card(title: str) -> dict:
-    """Открыть карточку по названию на включённой Lampa — для домашнего помощника.
+    """Open a card by title on a running Lampa, for a home assistant.
 
-    Это та же команда play, только без раздачи: плагин показывает карточку и ничего не запускает.
+    The same play command without a torrent: the plugin shows the card and starts nothing.
     """
     title = " ".join((title or "").split())[:120]
     if len(title) < 2:
@@ -752,13 +752,13 @@ def remember_device_ip(device_id: str, name: str, ip: str) -> None:
         ip_devices[ip] = name or "Lampa"
         device_ips[device_id] = ip
         seen[ip] = now
-        # poll идёт каждые 4 с — на диск только новое или раз в 10 минут
+        # poll comes every 4 s — write to disk only what is new, or once every 10 minutes
         if changed or stale:
             save_state(STATE)
 
 
-# TorrServer снаружи пускаем только с IP, где плагин santorr опрашивал бота
-# с правильным токеном. Чужие Lampы, вписавшие наш адрес руками, — 403.
+# TorrServer is opened to the outside only for IPs from which the santorr plugin polled the bot
+# with the correct token. Other people's Lampa installs with our address typed in by hand get 403.
 TS_ALLOW_TTL = int(os.environ.get("TS_ALLOW_TTL") or 7 * 86400)
 
 
@@ -772,10 +772,10 @@ def ip_allowed(ip: str) -> bool:
     return time.time() - last < TS_ALLOW_TTL
 
 
-# Токен плагина лежит в открытом /tmdb.js, поэтому сам по себе он никого не
-# пускает: новое устройство ждёт «пустить» в Telegram-чате. Устройства,
-# которые уже ходили к боту до включения проверки, доверенные сразу.
-# Нет Telegram или чата — подтверждать негде, работаем как раньше.
+# The plugin token sits in the publicly readable /tmdb.js, so on its own it lets
+# nobody in: a new device waits to be let in from the Telegram chat. Devices
+# that were already talking to the bot before the check was enabled are trusted right away.
+# No Telegram or no chat — nowhere to confirm, so we work as before.
 DEVICE_ID_RE = re.compile(r"^[0-9a-z]{10,40}$")
 PENDING_TTL = 86400
 DENY_TTL = 7 * 86400
@@ -790,7 +790,7 @@ def trust_key(did: str, ip: str) -> str:
     did = did or "anon"
     if DEVICE_ID_RE.match(did):
         return did
-    # id не от плагина (anon и т. п.) угадывается — доверяем только в паре с IP
+    # an id not from the plugin (anon etc.) can be guessed — trust it only together with the IP
     return "%s@%s" % (did, ip)
 
 
@@ -842,7 +842,7 @@ def ask_approval(key: str, name: str, ip: str) -> None:
         pid = secrets.token_hex(4)
         pend[pid] = {"key": key, "name": name or "Lampa", "ip": ip, "at": int(now)}
         save_state(STATE)
-        # не больше 6 вопросов в час — остальное видно в /devices
+        # no more than 6 prompts per hour — the rest is visible in /devices
         ASK_TIMES[:] = [t for t in ASK_TIMES if now - t < 3600]
         quiet = len(ASK_TIMES) >= 6
         if not quiet:
@@ -891,7 +891,7 @@ def approve_pending(pid: str, allow: bool) -> str:
         key, name, ip = p.get("key") or "", p.get("name") or "Lampa", p.get("ip") or ""
         if allow:
             STATE.setdefault("trusted", {})[key] = {"name": name, "ip": ip, "at": int(time.time())}
-            # пускаем сразу, не дожидаясь следующего опроса
+            # let it in right away, without waiting for the next poll
             if ip:
                 STATE.setdefault("ip_seen", {})[ip] = int(time.time())
         else:
@@ -1068,7 +1068,7 @@ def set_shelf(mid, on: bool) -> str:
 
 
 def season_exists(movie: dict, season) -> bool:
-    """Есть ли такой сезон в TMDB. Не знаем сезонов — верим отчёту."""
+    """Whether TMDB has this season. If the seasons are unknown, trust the report."""
     known = [
         int(s.get("season_number") or 0)
         for s in (tmdb_details(movie).get("seasons") or [])
@@ -1085,9 +1085,9 @@ def update_watch_progress(movie: dict, season=None, episode=None) -> None:
         with LOCK:
             cur = (STATE.get("watchlist") or {}).get(key) or {}
             ahead = bool(cur.get("manual")) and int(season) > int(cur.get("season") or 0)
-        # Плагин присылал сезон из чужого фильтра раздач: прогресс уезжал
-        # вперёд и назад уже не возвращался. Проверяем только переход на
-        # новый сезон, чтобы не дёргать TMDB на каждый отчёт плеера.
+        # The plugin used to send the season from an unrelated torrent filter: progress jumped
+        # forward and never came back. We check only the switch to a
+        # new season, so as not to hit TMDB on every player report.
         if ahead and not season_exists(movie, season):
             log("progress: нет сезона %s у %s, пропускаю" % (season, key))
             season = episode = None
@@ -1291,7 +1291,7 @@ TS_KEEP_DAYS = int(os.environ.get("TS_KEEP_DAYS") or 14)
 
 
 def ts_active_count():
-    """Сколько раздач сейчас в работе — из /stat, это килобайт вместо всего списка."""
+    """How many torrents are active now, from /stat: a kilobyte instead of the whole list."""
     try:
         raw = http_bytes(TS + "/stat", timeout=5).decode("utf-8", "replace")
     except Exception:
@@ -1301,9 +1301,9 @@ def ts_active_count():
 
 
 def ts_working():
-    # Плагин сохраняет в базу TorrServer каждую открытую раздачу, и список
-    # дорастал до 10 МБ. Тянуть его каждые 15 с незачем: если в работе ничего
-    # нет, это видно по /stat.
+    # The plugin saves every opened torrent into the TorrServer database, and the list
+    # grew to 10 MB. No need to pull it every 15 s: if nothing is active,
+    # that is visible from /stat.
     if ts_active_count() == 0:
         return None
     try:
@@ -1317,10 +1317,10 @@ def ts_working():
 
 
 def prune_ts_db() -> None:
-    """Убрать из базы TorrServer записи плагина старше TS_KEEP_DAYS дней.
+    """Remove the plugin's entries older than TS_KEEP_DAYS days from the TorrServer database.
 
-    Это только строки списка «Мои торренты»: файлов за ними нет, а при
-    следующем открытии раздачи плагин добавит её заново.
+    These are only rows of the "My torrents" list: there are no files behind them,
+    and the plugin adds a torrent again the next time it is opened.
     """
     if TS_KEEP_DAYS <= 0:
         return
@@ -1896,7 +1896,7 @@ def on_message(msg: dict) -> None:
     if not cid:
         return
     bound = chat_id()
-    # группа стала супергруппой — id меняется, переезжаем вместе с ней
+    # the group became a supergroup — the id changes, we move along with it
     if msg.get("migrate_to_chat_id") and bound is not None and str(cid) == str(bound):
         bind_chat(msg["migrate_to_chat_id"], chat.get("title") or "")
         return
@@ -1939,7 +1939,7 @@ def on_message(msg: dict) -> None:
 
 
 def notified_ranks(prev):
-    """(серия на TMDB, серия в раздачах), о которых уже писали; None — ключа старого вида."""
+    """(episode on TMDB, episode in torrents) already reported; None for an old-style key."""
     if not prev:
         return (0, 0)
     try:
@@ -2011,8 +2011,8 @@ def check_new_versions() -> None:
                 serial=True,
                 original=full.get("original_name") or "",
             )
-            # Список отсортирован по сидам и качеству и прыгает от часа к часу,
-            # поэтому прогресс раздач считаем по всем, а не по первой строке.
+            # The list is sorted by seeders and quality and jumps around from hour to hour,
+            # so torrent progress is computed over all of them, not just the first row.
             ranked = []
             for r in releases:
                 rse = max_ep(r.get("Title") or "")
@@ -2051,10 +2051,10 @@ def check_new_versions() -> None:
                         STATE["watchlist"][key]["next_air"] = next_ep.get("air_date")
                         save_state(STATE)
                 continue
-            # Выдача jacred от раза к разу разная: качество лучшей раздачи прыгает
-            # 1080p ↔ WEBRip, а TMDB или jacred иногда не отвечают. Поэтому храним
-            # самую дальнюю серию, о которой уже писали, и пишем только когда она
-            # выросла; новое качество уже монотонно через watchlist[key]["tier"].
+            # jacred results differ from run to run: the best torrent's quality flips
+            # 1080p ↔ WEBRip, and TMDB or jacred sometimes do not respond. So we store
+            # the furthest episode we have already announced and post only when it
+            # has grown; new quality is already monotonic via watchlist[key]["tier"].
             air_r = episode_rank(air_s, air_e) if air_s else 0
             tor_r = episode_rank(torrent_s, torrent_e) if torrent_s else 0
             quality = "новая версия качества" in reasons
@@ -2062,7 +2062,7 @@ def check_new_versions() -> None:
                 prev = STATE.setdefault("notified", {}).get(key)
                 seen = notified_ranks(prev)
                 if seen is None:
-                    # старый формат ключа без серий: молча запоминаем текущее
+                    # old key format without episodes: silently remember the current one
                     fresh = not prev
                     seen = (0, 0)
                 else:
@@ -2126,7 +2126,7 @@ class Handler(BaseHTTPRequestHandler):
             self._cors(200, b'{"ok":true}')
             return
         if path == "/ts-allow":
-            # nginx auth_request перед каждым запросом к TorrServer
+            # nginx auth_request before every request to TorrServer
             ip = (self.headers.get("X-Real-IP") or "")[:64]
             code = 204 if ip_allowed(ip) else 403
             self.send_response(code)
@@ -2142,7 +2142,7 @@ class Handler(BaseHTTPRequestHandler):
             name = (qs.get("name") or ["Lampa"])[0][:40]
             ip = self._ip()
             if not device_trusted(did, name, ip):
-                # ответ как у пустой очереди: плагин просто опросит ещё раз
+                # same response as for an empty queue: the plugin will simply poll again
                 self._cors(200, b"{}")
                 return
             remember_device(did, name)
@@ -2151,14 +2151,14 @@ class Handler(BaseHTTPRequestHandler):
             self._cors(200, json.dumps(cmd, ensure_ascii=False).encode())
             return
         if path.endswith("/api/watch"):
-            # список «Смотрим» для домашнего помощника; чужим не показываем
+            # the "Watching" list for the home assistant; not shown to outsiders
             if not ip_allowed(self._ip()):
                 self._cors(403, b'{"error":"forbidden"}')
                 return
             self._cors(200, json.dumps(watch_summary(), ensure_ascii=False).encode())
             return
         if path.endswith("/api/now"):
-            # плагин сюда не ходит; в ответе id устройств, чужим не показываем
+            # the plugin does not call this; the response contains device ids, not shown to outsiders
             if not ip_allowed(self._ip()):
                 self._cors(403, b'{"error":"forbidden"}')
                 return
@@ -2169,9 +2169,9 @@ class Handler(BaseHTTPRequestHandler):
         self._cors(404, b'{"error":"no"}')
 
     def _ts_settings_get(self):
-        # Снаружи /settings у TorrServer без пароля: чужой бот (03.11.2026)
-        # писал туда «byebye» с выключенными TCP/uTP, и TorrServer падал по кругу.
-        # Lampe нужен только action=get, запись — только локально скриптом.
+        # From outside, TorrServer's /settings has no password: an outside bot (03.11.2026)
+        # wrote "byebye" there with TCP/uTP disabled, and TorrServer kept crashing in a loop.
+        # Lampa needs only action=get; writes are done only locally by the script.
         n = int(self.headers.get("Content-Length") or 0)
         if n > 4096:
             self._cors(413, b'{"error":"too big"}')
@@ -2232,7 +2232,7 @@ class Handler(BaseHTTPRequestHandler):
             payload["name"] = name
             payload["release"] = str(payload.get("release") or "")[:300]
             payload["title"] = str(payload.get("title") or "")[:300]
-            # IP берём из соединения: присланный в теле вносил в белый список кого угодно
+            # the IP is taken from the connection: one sent in the body would whitelist anyone
             payload["client_ip"] = "" if ip.startswith("127.") else ip
             try:
                 handle_now_report(payload)
@@ -2241,7 +2241,7 @@ class Handler(BaseHTTPRequestHandler):
             self._cors(200, b'{"ok":true}')
             return
         if path.endswith("/api/open"):
-            # домашний помощник: открыть карточку по названию; чужим нельзя
+            # home assistant: open a card by title; not allowed for outsiders
             if not ip_allowed(self._ip()):
                 self._cors(403, b'{"error":"forbidden"}')
                 return
