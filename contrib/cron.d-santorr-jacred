@@ -1,0 +1,3 @@
+*/5 * * * * root curl -fsS --max-time 60 http://127.0.0.1:9118/jsondb/save >/dev/null 2>&1
+0 * * * * root /opt/santorr/scripts/refresh-jacred.sh >/dev/null 2>&1
+17 4 * * * root /opt/santorr/scripts/refresh-tracker-cookies.sh >/tmp/santorr-cookies.log 2>&1

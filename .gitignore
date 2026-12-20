@@ -1,0 +1,9 @@
+.env
+data/
+tmdb/html/tmdb.js
+*.log
+.DS_Store
+__pycache__/
+*.py[cod]
+
+.cursor/

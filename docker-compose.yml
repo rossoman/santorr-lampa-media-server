@@ -1,0 +1,110 @@
+services:
+  torrserver:
+    image: ghcr.io/yourok/torrserver:latest
+    container_name: santorr-torrserver
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TS_PORT: ${TS_PORT:-8090}
+      TS_IP: 127.0.0.1
+      TS_HTTPAUTH: '0'
+      TS_DONTKILL: '1'
+      TS_CONF_PATH: /opt/ts/config
+      TS_LOG_PATH: /opt/ts/log/torrserver.log
+      TS_TORR_DIR: /opt/ts/torrents
+      TS_TORR_ADDR: 0.0.0.0:${BT_PORT:-6881}
+    volumes:
+      - ./data/torrserver/config:/opt/ts/config
+      - ./data/torrserver/log:/opt/ts/log
+      - ./data/torrserver/torrents:/opt/ts/torrents
+    mem_limit: 20g
+    memswap_limit: 20g
+    mem_swappiness: 0
+    depends_on:
+      - tmdb
+
+  jackett:
+    image: lscr.io/linuxserver/jackett:latest
+    container_name: santorr-jackett
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Europe/Moscow}
+      AUTO_UPDATE: 'true'
+    volumes:
+      - ./data/jackett:/config
+    ports:
+      - 127.0.0.1:${JACKETT_PORT:-9117}:9117
+    mem_limit: 768m
+    depends_on:
+      - flaresolverr
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: santorr-flaresolverr
+    restart: unless-stopped
+    environment:
+      LOG_LEVEL: info
+      TZ: ${TZ:-Europe/Moscow}
+    ports:
+      - 127.0.0.1:8191:8191
+    mem_limit: 1536m
+
+  tmdb:
+    image: nginx:1.27-alpine
+    container_name: santorr-tmdb
+    restart: unless-stopped
+    environment:
+      TMDB_API_KEY: ${TMDB_API_KEY}
+    volumes:
+      - ./tmdb/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./tmdb/html:/usr/share/nginx/html:ro
+      - tmdb-cache:/var/cache/nginx/tmdb
+    ports:
+      - 127.0.0.1:${TMDB_PORT:-8888}:80
+    # 64m упирались в потолок: в лимит входит и файловый кэш постеров
+    mem_limit: 256m
+
+  bot:
+    build: ./bot
+    container_name: santorr-bot
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      BOT_API_TOKEN: ${BOT_API_TOKEN:-}
+      BOT_HTTP_HOST: 127.0.0.1
+      BOT_HTTP_PORT: ${BOT_HTTP_PORT:-8091}
+      JACRED_URL: http://127.0.0.1:${JACRED_PORT:-9118}
+      TS_URL: http://127.0.0.1:${TS_PORT:-8090}
+      TMDB_URL: http://127.0.0.1:${TMDB_PORT:-8888}
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+      BOT_DATA: /data
+      TZ: ${TZ:-Europe/Moscow}
+    volumes:
+      - ./data/bot:/data
+    mem_limit: 128m
+    depends_on:
+      - torrserver
+      - jacred
+      - tmdb
+
+  jacred:
+    image: ghcr.io/jacred-fdb/jacred:latest
+    container_name: santorr-jacred
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: ${TZ:-Europe/Moscow}
+      ASPNETCORE_URLS: http://127.0.0.1:${JACRED_PORT:-9118}
+    volumes:
+      - ./data/jacred/config:/app/config
+      - ./data/jacred/data:/app/Data
+    mem_limit: 8192m
+    depends_on:
+      - torrserver
+
+volumes:
+  tmdb-cache:

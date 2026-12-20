@@ -1,0 +1,14 @@
+[Unit]
+Description=santorr (Jackett + TorrServer + TMDB proxy)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/santorr
+ExecStart=/opt/santorr/scripts/up.sh
+ExecStop=/opt/santorr/scripts/down.sh
+
+[Install]
+WantedBy=multi-user.target

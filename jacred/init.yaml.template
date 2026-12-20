@@ -1,0 +1,106 @@
+# Runtime-копия: data/jacred/config/init.yaml (секреты подставляет up.sh).
+listenip: 127.0.0.1
+listenport: 9118
+apikey: ""
+devkey: ""
+
+mergeduplicates: true
+mergenumduplicates: true
+openstats: true
+opensync: false
+web: true
+logFdb: false
+logFdbRetentionDays: 7
+logParsers: false
+
+syncapi: https://sync.jacred.stream
+synctrackers:
+  - rutor
+  - rutracker
+  - kinozal
+  - nnmclub
+  - lostfilm
+  - megapeer
+  - torrentby
+  - bitru
+disable_trackers:
+  - knaben
+syncsport: false
+syncspidr: false
+maxreadfile: 250
+fdbPathLevels: 2
+timeStatsUpdate: 15
+timeSync: 60
+saveCheckpointEveryNBatches: 5
+
+evercache:
+  enable: true
+  validHour: 24
+  maxOpenWriteTask: 200
+  dropCacheTake: 200
+
+search:
+  mergeV1: auto
+  maxV1Pairs: 4
+  v1Sort: sid
+  stripTrailingYear: true
+  stripSeasonEpisode: true
+  skipSeasonEpisodeFilter: false
+  skipCatFilter: true
+
+torznab:
+  enable: true
+  enrichTitles: true
+
+alloha:
+  enable: false
+
+flaresolverr:
+  enable: true
+  url: http://127.0.0.1:8191/v1
+  maxTimeoutMs: 120000
+
+tracks: false
+trackslog: false
+trackscategory: santorr
+tracksdelay: 45000
+tracksconcurrency: 1
+tracksmod: 1
+tsuri:
+  - __TSURI__
+
+Rutor:
+  host: http://rutor.info
+  useproxy: false
+  reqMinute: 8
+  log: true
+
+Rutracker:
+  host: https://rutracker.org
+  useproxy: false
+  reqMinute: 8
+  log: true
+  cookie: "__RUTRACKER_COOKIE__"
+
+Kinozal:
+  host: https://kinozal.guru
+  useproxy: false
+  reqMinute: 8
+  log: true
+  cookie: "__KINOZAL_COOKIE__"
+
+NNMClub:
+  host: https://nnmclub.to
+  useproxy: false
+  reqMinute: 8
+  log: true
+  cookie: "__NNM_COOKIE__"
+
+Lostfilm:
+  host: https://www.lostfilm.tv
+  useproxy: false
+  reqMinute: 8
+  log: true
+  cookie: "__LOSTFILM_COOKIE__"
+
+__MEGAPEER_PROXY_BLOCK__
