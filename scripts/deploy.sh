@@ -38,7 +38,7 @@ if [[ -n "$DEPLOY_SSH" ]]; then
     git push origin main
     echo "==> deploy on ${DEPLOY_SSH##* }"
     # shellcheck disable=SC2086,SC2029
-    exec ssh $DEPLOY_SSH "cd '$DEPLOY_DIR' && DEPLOY_SSH= ./scripts/deploy.sh $*"
+    exec ssh $DEPLOY_SSH "cd '$DEPLOY_DIR' && from=\$(git rev-parse HEAD) && git pull -q --ff-only && DEPLOY_SSH= DEPLOY_FROM=\$from ./scripts/deploy.sh $*"
 fi
 
 # --------------------------------------------------------------- server side
@@ -54,9 +54,14 @@ fi
 ALL=0
 [[ "${1:-}" == "--all" ]] && ALL=1
 
-before="$(git rev-parse HEAD)"
-echo "==> git pull"
-git pull --ff-only
+# Pull first, then re-run: the pull may have replaced this very file.
+if [[ -z "${DEPLOY_FROM:-}" ]]; then
+    from="$(git rev-parse HEAD)"
+    echo "==> git pull"
+    git pull --ff-only
+    DEPLOY_FROM="$from" DEPLOY_SSH="" exec "$0" "$@"
+fi
+before="$DEPLOY_FROM"
 after="$(git rev-parse HEAD)"
 chmod +x scripts/*.sh
 
