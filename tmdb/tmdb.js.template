@@ -3,7 +3,7 @@
 
     var tmdb = {
         name: 'santorr TMDB',
-        version: '1.3.62',
+        version: '1.3.63',
         description: 'Прокси TMDB через свой сервер'
     };
 
@@ -1233,6 +1233,16 @@
         Lampa.Storage.set('torrserver_auth', false);
         Lampa.Storage.set('torrserver_savedb', true);
         Lampa.Storage.set('internal_torrclient', true);
+        // TMDB data language is a separate Lampa setting with Russian as the default.
+        // Lampa syncs it with the interface language only when the language is picked
+        // in its own dialog, so on a non-Russian interface titles may stay Russian.
+        // Fix it once per device; after that the user's own choice is left alone.
+        if (SANTORR_EN && !Lampa.Storage.get('santorr_tmdb_lang_done', false)) {
+            Lampa.Storage.set('santorr_tmdb_lang_done', true);
+            if (Lampa.Storage.get('tmdb_lang', 'ru') === 'ru') {
+                Lampa.Storage.set('tmdb_lang', String(Lampa.Storage.get('language', 'en') || 'en'));
+            }
+        }
     }
 
     var prefetchSeen = {};
