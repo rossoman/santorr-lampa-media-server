@@ -43,7 +43,7 @@ santorr = {
     "botUrl": base + "/santorr-bot",
     "botToken": os.environ.get("BOT_API_TOKEN") or "",
 }
-tpl = Path("tmdb/tmdb.js.template").read_text(encoding="utf-8")
+tpl = Path("tmdb/tmdb.template.js").read_text(encoding="utf-8")
 tpl = tpl.replace("__SANTORR_CFG__", json.dumps(santorr, ensure_ascii=False))
 Path("tmdb/html/tmdb.js").write_text(tpl, encoding="utf-8")
 print("tmdb.js: %s/tmdb.js jackett %s ts %s" % (base, santorr["jackettUrl"], santorr["tsUrl"]))

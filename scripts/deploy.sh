@@ -83,7 +83,7 @@ set +a
 
 did=()
 
-if touched '^(tmdb/tmdb\.js\.template|scripts/render-tmdb-js\.py)$'; then
+if touched '^(tmdb/tmdb\.template\.js|scripts/render-tmdb-js\.py)$'; then
     echo "==> plugin"
     python3 scripts/render-tmdb-js.py
     chmod 644 tmdb/html/tmdb.js
