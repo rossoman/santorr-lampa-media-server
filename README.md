@@ -115,6 +115,19 @@ The unit and cron file assume `/opt/santorr`; for another path edit `contrib/san
 The 18+ mode is switched on in the plugin settings, separately on each device. It needs trackers
 tagged `adult` in Jackett.
 
+## 🔄 Updating
+
+On the server, one command pulls the code and restarts only what changed (plugin, bot, nginx, cron):
+
+```bash
+./scripts/deploy.sh
+```
+
+To deploy from your own machine, put the server into `.env` of your local clone —
+`DEPLOY_SSH="-p 22 root@media.example.com"` — and run the same command there: it pushes `main` and
+runs the update on the server over SSH. If the new nginx config fails `nginx -t`, the previous one is
+put back and nginx is not reloaded.
+
 ## 🧩 What runs where
 
 | Service | Listens on | From outside |
