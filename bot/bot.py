@@ -739,14 +739,19 @@ def pop_command(device_id: str):
     return found
 
 
-def remember_device(device_id: str, name: str) -> None:
+def remember_device(device_id: str, name: str, ver: str = "") -> None:
     if not device_id:
         return
     with LOCK:
-        STATE.setdefault("devices", {})[device_id] = {
+        devices = STATE.setdefault("devices", {})
+        # the plugin reports its version only in /api/poll; other callers keep the known one
+        ver = ver or as_dict(devices.get(device_id)).get("ver") or ""
+        devices[device_id] = {
             "name": name or "Lampa",
             "seen": time.time(),
         }
+        if ver:
+            devices[device_id]["ver"] = ver
         save_state(STATE)
 
 
@@ -956,7 +961,11 @@ def cmd_devices(cid) -> None:
         ip = ips.get(key.split("@", 1)[0]) or info.get("ip") or "?"
         seen = last_seen(key, info)
         when = time.strftime("%d.%m %H:%M", time.localtime(seen)) if seen else "—"
-        lines.append(t("✓ %s · %s · был %s", "✓ %s · %s · seen %s") % (esc(name), esc(ip), when))
+        line = t("✓ %s · %s · был %s", "✓ %s · %s · seen %s") % (esc(name), esc(ip), when)
+        ver = as_dict(devices.get(key.split("@", 1)[0])).get("ver")
+        if ver:
+            line += t(" · плагин %s", " · plugin %s") % esc(ver)
+        lines.append(line)
         rows.append([{"text": "✖ %s %s" % (name[:20], ip), "callback_data": "rv:%s" % short_key(key)}])
     if not items:
         lines.append(t("доверенных нет", "no trusted devices"))
@@ -2158,7 +2167,9 @@ class Handler(BaseHTTPRequestHandler):
                 # same response as for an empty queue: the plugin will simply poll again
                 self._cors(200, b"{}")
                 return
-            remember_device(did, name)
+            # plugin version, e.g. 1.3.64; plugins before 1.3.64 do not send it
+            ver = re.sub(r"[^0-9.]", "", (qs.get("v") or [""])[0])[:16]
+            remember_device(did, name, ver)
             remember_device_ip(did, name, ip)
             cmd = pop_command(did) or {}
             self._cors(200, json.dumps(cmd, ensure_ascii=False).encode())

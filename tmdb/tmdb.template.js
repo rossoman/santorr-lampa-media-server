@@ -3,7 +3,7 @@
 
     var tmdb = {
         name: 'santorr TMDB',
-        version: '1.3.63',
+        version: '1.3.64',
         description: 'Прокси TMDB через свой сервер'
     };
 
@@ -1681,7 +1681,8 @@
     function pollBotPlay() {
         if (!botBaseUrl() || !SANTORR.botToken) return;
         var q = '/api/poll?device=' + encodeURIComponent(santorrDeviceId()) +
-            '&name=' + encodeURIComponent(santorrDeviceName());
+            '&name=' + encodeURIComponent(santorrDeviceName()) +
+            '&v=' + encodeURIComponent(tmdb.version);
         botXhr('GET', q, null, function (cmd) {
             if (cmd && cmd.action) runBotPlay(cmd);
         });
